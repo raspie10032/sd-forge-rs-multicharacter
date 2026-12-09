@@ -2,6 +2,7 @@
 """Factor-only, execution-local LoRA. Checkpoint tensors are never replaced."""
 
 from contextlib import contextmanager
+from inspect import signature
 import math
 
 import torch
@@ -101,6 +102,18 @@ def resolve_lora(name):
     return entry.filename
 
 
+def _prepare_anima_lora(process_anima, state, block_count, name):
+    # Older Forge versions rewrite the state in place and return None.
+    try:
+        signature(process_anima).bind(state, block_count)
+    except TypeError:
+        result = process_anima(state)
+    else:
+        result = process_anima(state, block_count)
+    if result is False:
+        raise ValueError(f"Anima LoRA block mapping failed: {name}.")
+
+
 def load_plans(unet, clip, characters):
     import networks
     from backend.patcher.lora import load_lora, model_lora_keys_clip, model_lora_keys_unet
@@ -129,10 +142,9 @@ def load_plans(unet, clip, characters):
             k.replace("lora_unet__", "lora_unet_", 1) if k.startswith("lora_unet__") else k: v
             for k, v in state.items()
         }
-        if type(unet.model.diffusion_model).__name__ == "Anima" and not networks.process_anima(
-            state, len(unet.model.diffusion_model.blocks)
-        ):
-            raise ValueError(f"Anima LoRA block mapping failed: {name}.")
+        diffusion_model = unet.model.diffusion_model
+        if type(diffusion_model).__name__ == "Anima":
+            _prepare_anima_lora(networks.process_anima, state, len(diffusion_model.blocks), name)
         model_extra = load_additional_adapters(state, model_keys)
         text_extra = load_additional_adapters(state, text_keys)
         for adapter in list(model_extra.values()) + list(text_extra.values()):

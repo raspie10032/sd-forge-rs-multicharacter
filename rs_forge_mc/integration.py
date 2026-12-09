@@ -138,5 +138,6 @@ def install(p, config, x):
                 runtime.routing.conditions = [(c, {}) for c in contexts]
         runtime.install(patched)
         for plan in model_plans.values():
-            patched.add_extra_torch_module_during_sampling(plan)
+            # Adapter deltas use the layer's output dtype at execution time.
+            patched.add_extra_torch_module_during_sampling(plan, cast_to_unet_dtype=False)
     return patched, runtime
