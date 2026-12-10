@@ -18,8 +18,9 @@ Audited 2026-11-07 against the installed original. Forge **0.2.0a1** ports the r
 | Interaction presets / custom separation schedule | Included | Original interaction.py; actual Anima execution |
 | Dedicated camera conditions / coordinate synchronization | Included | Independent of editor orbit; original camera_control.py |
 | Learned pose adapters | Included | Anima 2B Outline 7000 and Shaded 6200 checked with trained weights; native family paths retained where Forge has the architecture |
-| Anima references: frame / asymmetric v2 / Role K/V / legacy | Included | All four executed with actual Anima weights; original mutual exclusions retained |
-| SD IP-Adapter / native FLUX, Krea, MOSS references | Included | Native integrations; trained-checkpoint generation not validated here |
+| Anima numbered references | Included | Reference Frame v1/v2 and SnapRef v2a on 2B/2.9B, plus Role Ref KV v1/v2/v3 and legacy SigLIP. 2B LLLite combines with SnapRef and Frame v2. |
+| MOSS numbered references | Included | Native Edit and SnapRef Moss PRE1. PRE1 supports color/depth learned pose with both layouts and regional Token character LoRAs. |
+| SD IP-Adapter / native FLUX and Krea references | Included | Existing native integrations. |
 | Image → 3D | Included | SAM 3D Body; actual single-person inference and editor import |
 | Detailer: SEGM / BBOX / SAM | Included | Forge masked img2img; actual YOLO + SAM execution |
 | WD / PixAI taggers | Included | Actual local inference; optional dependencies |

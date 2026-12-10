@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Experimental asymmetric Anima 2B reference, with sample-local K/V banks.
+"""Experimental asymmetric Anima reference, with sample-local K/V banks.
 
 Block/frame math adapted from ElectronGirl/ComfyUI-Anima-Ref-Adapter
 bd1e094a (Apache-2.0, see ANIMA-REF-ADAPTER-LICENSE). Released weights separate.
@@ -102,11 +102,6 @@ class AsymmetricRuntime(FrameRuntime):
         self.model_patcher = None
         super().clear()
 
-    def load_weights(self,dm):
-        if len(dm.blocks)!=28:
-            raise ValueError('Anima reference v2 weights require the 28-block Anima 2B model. / v2는 현재 Anima 2B용입니다.')
-        super().load_weights(dm)
-
     def mark(self,executor,x,timesteps,context,*args,**kwargs):
         def next_(x,timesteps,context,*args,**kwargs):
             opts=dict(kwargs.get('transformer_options',{}))
@@ -136,7 +131,10 @@ class AsymmetricRuntime(FrameRuntime):
         if getattr(self,'_weight_signature',signature)!=signature:
             self.ref_banks.clear()
         self._weight_signature=signature
-        key=(id(dm),target_grid,tuple(ref.shape),x.device,x.dtype,content)
+        # Forge creates an AnimaView for each model call. The underlying
+        # diffusion module is the cache owner across those transient views.
+        model_id=id(getattr(dm,'dm',dm))
+        key=(model_id,target_grid,tuple(ref.shape),x.device,x.dtype,content)
         if getattr(self,'_cache_grid',target_grid)!=target_grid:
             self.ref_banks.clear()  # no stale progressive-stage residency
         self._cache_grid=target_grid
@@ -144,11 +142,13 @@ class AsymmetricRuntime(FrameRuntime):
         if bank is None:
             torch.cuda.synchronize(x.device) if x.is_cuda else None
             start=time.monotonic()
-            value,rope,emb,adaln=frame_embed(dm,ref,torch.zeros(1,device=x.device),True,target_grid)
+            from ..anima_reference_runtime import clean_reference
             bank=[]
-            for block in dm.blocks:
-                value,kv=asym_block(block,value,emb,adaln,rope)
-                bank.append(kv)
+            with clean_reference():
+                value,rope,emb,adaln=frame_embed(dm,ref,torch.zeros(1,device=x.device),True,target_grid)
+                for block in dm.blocks:
+                    value,kv=asym_block(block,value,emb,adaln,rope)
+                    bank.append(kv)
             self.ref_banks[key]=bank
             torch.cuda.synchronize(x.device) if x.is_cuda else None
             self.audit['reference_prefills']+=1

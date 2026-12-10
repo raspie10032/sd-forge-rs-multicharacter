@@ -4,156 +4,120 @@
 from types import SimpleNamespace
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 import torch
 
 from .assets import asset_path
-from .features import learned_pose_enabled
+from .features import active_reference_rows, learned_pose_enabled
 from .host import verified_asset, VAEView
 
 
-def sources(runtime):
-    rows = runtime.config.features.get("slots", {})
-    ids = [
-        i
-        for i, c in enumerate(runtime.config.characters, 1)
-        if c.active and rows.get(str(i), {}).get("kind") != "text"
-    ]
-    result = []
-    for slot, i in enumerate(ids):
-        row = rows.get(str(i), {})
-        if row.get("reference") and row.get("reference_strength", 1) > 0:
-            with Image.open(asset_path(row["reference"])) as im:
-                im = im.convert("RGB")
-            from .shared.image_reference import ImageReference
-            from .shared.reference_image import prepare_reference
+def read_reference(key, resolution, strength, character):
+    from .shared.image_reference import ImageReference
+    from .shared.reference_image import prepare_reference
 
-            resolution = row.get("reference_resolution", 384)
-            fitted, _ = prepare_reference(im, resolution, square_padding=False)
-            result.append(
-                (
-                    slot,
-                    ImageReference(
-                        fitted.tobytes(), fitted.size, resolution, row.get("reference_strength", 1), i
-                    ),
-                )
-            )
-    return result
+    with Image.open(asset_path(key)) as image:
+        pixels = image.convert("RGB")
+    fitted, _ = prepare_reference(pixels, resolution, square_padding=False)
+    return ImageReference(fitted.tobytes(), fitted.size, resolution, strength, character)
+
+
+def moss_foreground(row, size):
+    if row.get("reference_mask"):
+        with Image.open(asset_path(row["reference_mask"])) as image:
+            alpha = ImageOps.invert(image.convert("L"))
+    else:
+        with Image.open(asset_path(row["reference"])) as image:
+            if "A" not in image.getbands():
+                return None
+            alpha = image.getchannel("A")
+    if alpha.getextrema() == (255, 255):
+        return None
+    if not alpha.getextrema()[1]:
+        raise ValueError("SnapRef Moss reference mask excludes the entire image.")
+    return alpha.resize(size, Image.Resampling.BILINEAR).tobytes()
 
 
 def prepare(runtime, unet, p, width, height):
     from .shared.native_reference import attach_native_references
+    from .native_runtime import KreaView
 
     if runtime.family != "Anima":
         attach_native_references(
             runtime.routing,
             SimpleNamespace(model_options={}, model=SimpleNamespace(process_latent_in=lambda x: x)),
         )
-    from .native_runtime import KreaView
+    dm = unet.model.diffusion_model
+    runtime.routing.reference_dm = KreaView(dm) if runtime.family == "Krea2" else dm
 
-    runtime.routing.reference_dm = (
-        KreaView(unet.model.diffusion_model) if runtime.family == "Krea2" else unet.model.diffusion_model
-    )
-    refs = sources(runtime)
-    if not refs:
+    active = active_reference_rows(runtime.config)
+    if not active:
         return
-    if learned_pose_enabled(runtime.config.features.get("pose", {})):
-        raise ValueError("Use references or learned pose one at a time in Forge.")
-    vae = VAEView(p.sd_model.forge_objects.vae)
-    if runtime.family == "Anima":
-        settings = runtime.config.features.get("reference", {})
-        method = settings.get("method", "reference_frame")
-        if method in ("reference_frame", "asymmetric_v2") and (
-            settings.get("adapter_strength", 1.0) == 0 or settings.get("guidance", 4.5) == 0
-        ):
-            return
-        if method == "role_kv":
-            from .shared.anima_role_kv import encode_role_references, RoleKVRuntime
-            from .shared.image_reference import RoleKVImageReference
+    settings = runtime.config.features.get("reference", {})
+    default_anima = settings.get("method", "reference_frame")
+    learned = learned_pose_enabled(runtime.config.features.get("pose", {}))
+    refs = []
+    groups = {}
+    for slot, character, row in active:
+        resolution = row.get("reference_resolution", 384)
+        strength = row.get("reference_strength", 1)
+        reference = read_reference(row["reference"], resolution, strength, character)
+        refs.append((slot, reference))
+        if runtime.family == "Anima":
+            method = row.get("anima_method") or default_anima
+            method = "reference_frame_v2" if method == "asymmetric_v2" else method
+            if method == "role_kv_v3" and row.get("reference_pose"):
+                pose = read_reference(row["reference_pose"], resolution, strength, character)
+                groups.setdefault(method, []).append((slot, reference, pose))
+            else:
+                groups.setdefault(method, []).append((slot, reference))
+        elif runtime.family == "MOSS":
+            method = row.get("moss_method", "native_edit")
+            if method == "snapref_moss":
+                from .shared.image_reference import MossSnapRefImageReference
 
-            refs = [(i, RoleKVImageReference(**r.__dict__)) for i, r in refs]
-            if (
-                runtime.pose
-                or runtime.config.features.get("interaction", {}).get("preset", "baseline") != "baseline"
-            ):
-                raise ValueError("Role K/V requires baseline interaction and body-part strength 0.")
-            if runtime.plans and runtime.config.settings.lora_mode != "normal":
-                raise ValueError("Role K/V with character LoRAs requires Normal mode, as in ComfyUI.")
-            latents = encode_role_references(refs, vae, vae.process)
-            runtime.routing.role_kv_runtime = RoleKVRuntime(
-                refs, latents, verified_asset("anima_role_kv"), runtime.routing, runtime.audit
-            )
-            runtime.routing.mode = "weighted_static"
-            runtime.routing.initial_spatial_separation = runtime.routing.late_spatial_separation = 0.0
-            return
-        if method == "legacy":
-            prepare_legacy(runtime, refs)
-            return
-        from .shared.anima_ref_frame import ReferencePlan, FrameRuntime, encode_reference
-        from .shared.anima_ref_v2 import AsymmetricRuntime
-
-        blocks = len(unet.model.diffusion_model.blocks)
-        key = (
-            "anima_frame_v2"
-            if method == "asymmetric_v2"
-            else "anima29_frame"
-            if blocks == 40
-            else "anima_frame"
-        )
-        if blocks not in (28, 40) or method == "asymmetric_v2" and blocks != 28:
-            raise ValueError("Choose a supported Anima reference adapter (2B/2.9B; v2 is 2B only).")
-        if method == "asymmetric_v2" and runtime.plans:
-            raise ValueError("Asymmetric v2 with character LoRAs is not validated in the original.")
-        plan = ReferencePlan(
-            None,
-            str(verified_asset(key)),
-            settings.get("adapter_strength", 1.0),
-            settings.get("guidance", 4.5),
-            settings.get("correction", "apg"),
-            settings.get("cache", False),
-            reference_scale=settings.get("reference_scale", 1.0),
-            backend="v2" if method == "asymmetric_v2" else "pilot",
-        )
-        rw, rh = [max(16, round(v * plan.reference_scale / 16) * 16) for v in (width, height)]
-        encoded = [
-            vae.process(
-                encode_reference(
-                    torch.from_numpy(np.asarray(r.image()).copy()).float()[None] / 255.0, vae, rw, rh
+                reference = MossSnapRefImageReference(
+                    reference.pixels,
+                    reference.size,
+                    resolution,
+                    strength,
+                    character,
+                    foreground=moss_foreground(row, reference.size),
+                    fidelity=row.get("moss_fidelity", 1.0),
                 )
-            )
-            for _, r in refs
-        ]
-        reference = torch.cat([v.unsqueeze(2) if v.ndim == 4 else v for v in encoded], 2)
-        runtime.reference = (AsymmetricRuntime if method == "asymmetric_v2" else FrameRuntime)(
-            plan,
-            reference,
-            runtime.audit,
-            cache_allowed=not runtime.plans,
-            slots=[i for i, _ in refs],
-            strengths=[r.strength for _, r in refs],
-            masks=runtime.masks,
-        )
-        runtime.reference_values = {}
-        if runtime.config.features.get("progressive", {}).get("start_scale", 1) < 1:
-            from .shared.anima_ref_frame import prepare_reference_latents
+            groups.setdefault(method, []).append((slot, reference))
 
-            first, stages, audit = prepare_reference_latents(
-                plan,
-                refs,
-                vae,
-                width,
-                height,
-                p.steps,
-                runtime.config.features["progressive"]["start_scale"],
-                follow=True,
-            )
-            runtime.reference.reference = vae.process(first)
-            runtime.reference.stage_references = {grid: vae.process(value) for grid, value in stages.items()}
-            runtime.reference.audit.update(audit)
-        # CFG=1 must retain its negative branch for reference guidance.
-        unet.model_options["disable_cfg1_optimization"] = True
-        unet.set_model_sampler_cfg_function(runtime.reference_cfg, disable_cfg1_optimization=True)
-    elif runtime.family in ("SDXL", "SD1.5"):
+    if runtime.family == "Anima":
+        if "legacy" in groups:
+            if len(groups) != 1 or learned:
+                raise ValueError("SigLIP IP-Adapter requires one shared reference method and masks-only pose.")
+            return prepare_legacy(runtime, refs)
+        from .anima_reference_runtime import prepare_anima
+
+        return prepare_anima(runtime, unet, p, width, height, groups)
+    if runtime.family == "MOSS" and "snapref_moss" in groups:
+        if len(groups) != 1:
+            raise ValueError("Choose SnapRef Moss for all active MOSS references.")
+        if runtime.plans and (runtime.native_layout or runtime.config.settings.lora_mode != "token"):
+            raise ValueError("SnapRef Moss with character LoRAs requires regional layout and Token mode.")
+        from .moss_reference_runtime import MossSnapRefRuntime, Reference
+
+        vae = VAEView(p.sd_model.forge_objects.vae)
+        encoded = [
+            item for slot, ref in groups["snapref_moss"]
+            if (item := Reference.encode(slot, ref, vae, vae.process)) is not None
+        ]
+        if not encoded:
+            raise ValueError("SnapRef Moss reference masks exclude every source pixel.")
+        runtime.moss_reference = MossSnapRefRuntime(
+            dm, encoded, verified_asset("moss_snapref"), runtime.masks, runtime.boxes, runtime.audit,
+            token_lora=getattr(runtime.routing, "token_lora", None),
+        )
+        return
+    if learned:
+        raise ValueError("This reference method requires masks-only pose.")
+    vae = VAEView(p.sd_model.forge_objects.vae)
+    if runtime.family in ("SDXL", "SD1.5"):
         from backend.patcher.clipvision import load
         from .shared.sd_reference import SDReferenceRuntime
 

@@ -6,6 +6,7 @@ blocks let image queries see common + owning character text; character text
 queries see only their own text and image region. Negative evaluations keep
 native text, positions and attention. No model method or global is replaced.
 """
+from contextlib import nullcontext
 import math
 
 import torch
@@ -121,12 +122,20 @@ class JointRouting:
             refs = [r.to(xb) for r in self.reference_latents] if options['cond_or_uncond'] == [0] else []
             self.reference_lengths = [r.shape[-2]*r.shape[-1] for r in refs]
             self.reference_audit['reference_lengths'] = self.reference_lengths
+            token_lora = getattr(self, 'token_lora', None)
             if refs:
+                if token_lora is not None:
+                    raise ValueError('MOSS Token LoRA cannot share a sampler with native MOSS references.')
                 hh,ww=xb.shape[-2:]
                 options['rs_mc_ref_centers']=[(float((self.state['groups'][r['slot']]%ww).float().mean()),float((self.state['groups'][r['slot']]//ww).float().mean())) for r in self.reference_plan]
                 from .native_reference import moss_reference_forward
                 return moss_reference_forward(self.reference_dm, xb, tb, cb, refs, options)
-            return executor(xb, tb, cb, options, **kwargs)
+            token_scope = (
+                token_lora.forward(executor.class_obj, xb.shape[-2:], self.state['lengths'])
+                if token_lora is not None and self.state is not None else nullcontext()
+            )
+            with token_scope:
+                return executor(xb, tb, cb, options, **kwargs)
         return self.forward(invoke, x, timesteps, context, transformer_options, x.shape[-2:])
 
     def forward(self, invoke, x, timesteps, context, options, grid):
@@ -226,6 +235,15 @@ class JointRouting:
             state["record"]["moss_text_positions"] = "independent_caption_tail_aligned"
         text_start = total_image if joint and self.family in ('MOSS', 'FLUX3') else 0
         image_start = 0 if self.family in ('MOSS', 'FLUX3') else total_text
+        token_lora = getattr(self, 'token_lora', None)
+        if joint and self.family == 'MOSS' and token_lora is not None:
+            q_image = q.narrow(seq_dim, image_start, total_image)
+            k_caption = k.narrow(seq_dim, text_start, total_text)
+            qh, kh = (
+                t.transpose(1, 2) if pre_shaped else t.unflatten(-1, (heads, -1))
+                for t in (q_image, k_caption)
+            )
+            token_lora.capture(qh, kh)
         text = []
         offset = text_start
         for length in state['lengths']:

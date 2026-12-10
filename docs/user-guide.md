@@ -37,7 +37,7 @@ Choose **one of Windows BAT, URL, Git or ZIP installation** below. The Forge dir
 ### Recommended on Windows: one BAT for installation and updates
 
 1. **Close Forge Neo and its launcher/terminal completely.** Closing the browser tab alone leaves Forge running.
-2. Download **[Install-RS-MultiCharacter.bat](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a4/Install-RS-MultiCharacter.bat)**. Git and administrator privileges are normally unnecessary.
+2. Download **[Install-RS-MultiCharacter.bat](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a5/Install-RS-MultiCharacter.bat)**. Git and administrator privileges are normally unnecessary.
 3. Double-click the BAT. Paste the Forge path, or press **Enter** to open a folder picker.
 4. Select the **Forge Neo directory containing `launch.py`**. A portable parent directory also works: the installer finds its `webui` child. Do not select a models directory or ComfyUI.
 5. The installer downloads the latest published release (**including alphas**), verifies SHA-256 and installs it. After **Installed** appears, start Forge with your usual launcher and press **Ctrl+Shift+R** in the browser. The BAT does not start Forge automatically.
@@ -200,24 +200,27 @@ The default **실루엣 영역만** uses silhouettes as regions. This guides pla
 <a id="references"></a>
 ## 8. Use reference images and learned pose
 
-Upload an image with **참조 이미지 넣기** in the relevant character form. Set **이미지 참조 강도** and **참조 이미지 긴 변**; `384` is the initial long-edge setting. **참조 해제** detaches it. In common **추가 기능 → 이미지 참조 방식**, select the model-appropriate method.
+In each character form, use **참조 이미지 넣기** to upload an image and set its strength and long edge. The initial long edge is `384`. **Anima 슬롯 참조 방식** overrides the default in the common **추가 기능 → 이미지 참조 방식** panel.
 
-| Anima method | Restrictions to check |
+| Anima reference method | Model and combinations |
 | --- | --- |
-| Reference frame | Matching 2B/2.9B adapter required; 2.9B has its own weights. |
-| Asymmetric v2 | Experimental, Anima 2B only; character LoRAs are blocked because that combination is unvalidated upstream. |
-| Role K/V | Anima 2B BF16/FP32; baseline interaction and body-part emphasis `0`. Character LoRAs require **normal**. |
-| SigLIP IP-Adapter | Legacy path with its matching encoder/adapter dependencies. |
+| Reference Frame | Anima 2B and 2.9B, each with its own adapter. |
+| Reference Frame v2 | Anima 2B and 2.9B. On 2B, pair it with 3D LLLite and turn off the reference text K/V cache. Clear character LoRAs. |
+| SnapRef v2a | Anima 2B and 2.9B. Character + Style and Character can differ by slot. Combine with LLLite on 2B and compatible character LoRAs in Normal mode. |
+| Role Ref KV v1/v2/v3 | v1 uses 2B. v2 and v3 use 2B or 2.9B. Use BF16 or FP32 weights, baseline interaction and zero body-part emphasis. Character LoRAs use Normal. In v3, **Role Ref KV v3 포즈 넣기** adds a separate pose image to that slot. |
+| SigLIP IP-Adapter | Legacy Anima path with its dedicated encoder and adapter. |
 
-Reference Guidance, adapter strength, reference scale, correction and cache are method-specific settings; leave them initially unchanged. SD IP-Adapter and native FLUX/Krea/MOSS reference paths exist, but trained-checkpoint generation for those paths was not validated in this release.
+Use one Anima method and version across active slots. The two SnapRef v2a modes can share a generation. The common panel holds Reference Frame guidance, scale, correction and cache settings.
+
+**MOSS:** choose Native Edit or SnapRef Moss PRE1 under **MOSS 슬롯 참조 방식** on every active slot. PRE1 uses MOSS-Image Base and the Flux2 VAE. Regional and MOSS-native layouts both accept color/depth 3D pose guidance. For character LoRAs, use the regional layout and **token** mode. Fidelity `1` sends the reference only to positive CFG. Embedded transparency excludes pixels. White areas of a separately uploaded exclusion mask also exclude pixels. Native Edit uses regional layout.
 
 **Learned pose:** apply a 3D scene, then open **3D 학습된 자세 유도 → 자세 적용** and select **학습된 모델별 자세 어댑터** (`auto`). Set strength and start/end fractions; end must follow start. Supported original adapter families are Anima, Krea 2 and MOSS, with matching weights; the Anima adapter requires the matching 2B architecture.
 
 Under **Anima 3D 포즈 모델**, choose **Outline 7000** for an outlined mannequin or **Shaded 6200** for an unoutlined shaded mannequin. Forge verifies the matching weights in `models/model_patches/` and can download them on first use.
 
-**Use image references or learned pose one at a time.** Learned pose also requires full resolution: progressive start scale must be `1`. A silhouette-only scene is not the same as enabling learned pose.
+Use full resolution for learned pose. Set the progressive start scale to `1`.
 
-Reference assets are stored locally in `models/rs_mc/assets/`; PNGs/presets store asset IDs, not the images. Uploads must be single images of at most 24 megapixels and are prepared as RGB with a maximum long edge of 2048. Keep your original files separately, and upload references again on another installation.
+Reference assets are stored locally in `models/rs_mc/assets/`; PNGs/presets store asset IDs, not the images. Uploads must be single images of at most 24 megapixels and are prepared with transparency preserved and a maximum long edge of 2048. Keep your original files separately, and upload references again on another installation.
 
 <a id="camera-layout"></a>
 ## 9. Set interactions, camera and layout
@@ -227,7 +230,7 @@ Open **추가 기능 / 마스크·카메라·참조·디테일러**.
 - **상호작용 · 겹침 제어:** baseline, 3 extra steps, 6 extra steps, or custom boundary hold/decay. This adjusts overlap scheduling. Describe the action in prompts; it does not solve hand contact or shared objects automatically.
 - **카메라 조건:** enable it, then set azimuth, elevation, distance, roll and strength. Choose scene-only or scene-and-characters scope. **영역 좌표 동기화** can keep coordinates fixed or transform them with distance/roll or perspective.
 - **프롬프트 문법:** default or NovelAI weighting syntax. This interprets prompt weights; it does not call the NovelAI service.
-- **레이아웃 방식:** use regional routing normally. **MOSS 기본 레이아웃 JSON** is MOSS-only and needs a Box or mask for every participating slot, default ComfyUI syntax, no image references, and character text-encoder LoRA strengths of `0`. Selecting it with another model stops with an explanation. Auto chooses the model-specific route.
+- **레이아웃 방식:** use regional routing normally. **MOSS 기본 레이아웃 JSON** is MOSS-only and needs a Box or mask for every participating slot, default ComfyUI syntax, and character text-encoder LoRA strengths of `0`. Selecting it with another model stops with an explanation. Auto chooses the model-specific route.
 
 <a id="progressive"></a>
 ## 10. Use progressive resolution

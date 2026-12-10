@@ -2,14 +2,19 @@
 """Choose the original MOSS layout path before Forge encodes the prompt."""
 
 from dataclasses import replace
+from .features import active_reference_rows, learned_pose_enabled
 from .shared.layout import moss_layout_prompt
 
 
 def resolve(config, family):
     method = config.features.get("layout_method", "auto")
-    learned = config.features.get("pose", {}).get("mode", "masks_only") == "auto"
+    learned = learned_pose_enabled(config.features.get("pose", {}))
+    references = {row.get("moss_method", "native_edit") for _, _, row in active_reference_rows(config)}
     if method == "auto":
-        method = "moss_native" if family == "MOSS" and learned else "regional"
+        native = family == "MOSS" and learned and "native_edit" not in references
+        if config.settings.lora_mode == "token":
+            native = False
+        method = "moss_native" if native else "regional"
     if method == "moss_native":
         if family != "MOSS":
             raise ValueError("MOSS native layout requires MOSS-Image; choose regional for this model.")
@@ -17,8 +22,8 @@ def resolve(config, family):
             raise ValueError("MOSS native layout uses literal captions and ComfyUI syntax.")
         if any(c.lora != "None" and c.clip_strength for c in config.active):
             raise ValueError("MOSS native layout uses one encoding; set character CLIP LoRA strength to 0.")
-        if any(r.get("reference") for r in config.features.get("slots", {}).values()):
-            raise ValueError("Image references require regional layout.")
+        if "native_edit" in references:
+            raise ValueError("MOSS Native Edit references require regional layout.")
     return method
 
 

@@ -68,6 +68,37 @@ def validate(unet):
     return family
 
 
+def restore_reference_negative(unet, p, width, height):
+    """Forge omits negative conditioning before the patcher runs at CFG 1."""
+    from modules import prompt_parser, sd_samplers
+    from backend.sampling.condition import compile_conditions
+
+    hires = getattr(p, "is_hr_pass", False)
+    cfg = p.hr_cfg if hires else p.cfg_scale
+    if cfg != 1:
+        return
+    texts = p.hr_negative_prompts if hires else p.negative_prompts
+    distilled = p.hr_distilled_cfg if hires else getattr(p, "distilled_cfg_scale", None)
+    inputs = prompt_parser.SdConditioning(
+        texts, width=width, height=height, is_negative_prompt=True, distilled_cfg_scale=distilled
+    )
+    sampler = sd_samplers.find_sampler_config((p.hr_sampler_name or p.sampler_name) if hires else p.sampler_name)
+    steps = (p.hr_second_pass_steps or p.steps) if hires else p.steps
+    total_steps = sampler.total_steps(steps) if sampler else steps
+    first_steps = p.firstpass_steps if hires else total_steps
+    schedule = prompt_parser.get_learned_conditioning(
+        p.sd_model, inputs, first_steps, total_steps if hires else None
+    )
+
+    def ensure_negative(model, cond, uncond, x, timestep, options):
+        if uncond is None:
+            step = getattr(getattr(getattr(p, "sampler", None), "model_wrap_cfg", None), "step", 0)
+            uncond = compile_conditions(prompt_parser.reconstruct_cond_batch(schedule, step))
+        return model, cond, uncond, x, timestep, options
+
+    unet.set_model_sampler_pre_cfg_function(ensure_negative, disable_cfg1_optimization=True)
+
+
 def install(p, config, x):
     from .lora import load_plans
     from .references import prepare
@@ -96,7 +127,7 @@ def install(p, config, x):
                 else None
             )
             contexts.append(encode(p, c.prompt, width, height, scope))
-        runtime = NativeRuntime(config, contexts, model_plans, family, pipe, (width, height))
+        runtime = NativeRuntime(config, contexts, model_plans, family, pipe, (width, height), root=original.model)
         if runtime.pose:
             parts = [encode(p, t, width, height) for t in runtime.part_captions]
             if family == "Anima":
@@ -114,6 +145,8 @@ def install(p, config, x):
                 "final_latent_grid": [height // down_h, width // down_w],
             }
         prepare(runtime, patched, p, width, height)
+        if runtime.reference is not None:
+            restore_reference_negative(patched, p, width, height)
         from .learned_pose import prepare as prepare_pose
 
         prepare_pose(runtime, patched, p, width, height)
@@ -137,7 +170,7 @@ def install(p, config, x):
                     contexts.append(encode(p, character.prompt, width, height, scope, images.get(index)))
                 runtime.routing.conditions = [(c, {}) for c in contexts]
         runtime.install(patched)
-        for plan in model_plans.values():
+        for plan in runtime.plans.values():
             # Adapter deltas use the layer's output dtype at execution time.
             patched.add_extra_torch_module_during_sampling(plan, cast_to_unet_dtype=False)
     return patched, runtime

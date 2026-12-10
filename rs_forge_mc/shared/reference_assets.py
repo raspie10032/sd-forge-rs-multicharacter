@@ -41,9 +41,19 @@ def _check_adapter(path, progress, name):
 
 
 def _adapter_label(name):
-    return {'anima_role_kv': 'Anima Role K/V', 'anima_frame': 'Anima 2B reference-frame',
-            'anima29_frame': 'Anima 2.9B reference-frame',
-            'anima_frame_v2': 'Anima 2B asymmetric v2', 'krea_pose': 'Krea2 Turbo pose', 'moss_pose': 'MOSS color/depth pose', 'anima_pose': 'Anima 2B outline pose'}[name]
+    return {
+        'anima_role_kv': 'Anima Role K/V',
+        'anima_role_kv_v2': 'Anima Role K/V v2',
+        'anima_role_kv_v3': 'Anima Role K/V v3',
+        'anima_snapref': 'Anima SnapRef v2a',
+        'moss_snapref': 'MOSS SnapRef PRE1',
+        'anima_frame': 'Anima 2B reference-frame',
+        'anima29_frame': 'Anima 2.9B reference-frame',
+        'anima_frame_v2': 'Anima asymmetric v2',
+        'krea_pose': 'Krea2 Turbo pose',
+        'moss_pose': 'MOSS color/depth pose',
+        'anima_pose': 'Anima 2B outline pose',
+    }[name]
 
 
 def frame_adapter(model, node_id=None):

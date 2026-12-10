@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0a5 — 2026-12-10
+
+- Choose Anima reference methods per character. Add SnapRef v2a Character + Style and Character on Anima 2B/2.9B, and combine them with 3D LLLite on 2B.
+- Extend Reference Frame v2 to Anima 2.9B. On 2B it also supports LLLite. Preserve reference guidance at CFG 1 on Forge Neo.
+- Add Role Ref KV v2/v3 on Anima 2B/2.9B, including a separate per-slot pose image for v3.
+- Add numbered SnapRef Moss PRE1 references, fidelity, source transparency and exclusion masks. Combine PRE1 with MOSS color/depth pose and regional Token character LoRA.
+
 ## 0.2.0a4 — 2026-12-10
 
 - Add 800 editable G/S pose and camera scenes for one to three people, with seed-based selection and support for personal scene catalogues.

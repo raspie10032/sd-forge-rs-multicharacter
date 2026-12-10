@@ -1,3 +1,14 @@
+# Validation for 0.2.0a5
+
+The trained-checkpoint checks used Forge Neo `4f4284b` on Linux with an RTX 4070 Ti SUPER.
+
+- **Anima Base 1.0 (2B):** Reference Frame v1; Frame v2 with Outline 7000 LLLite at CFG 1; mixed SnapRef v2a Character + Style and Character, including Outline 7000 and a Normal character LoRA; Role Ref KV v1/v2/v3 with a separately uploaded v3 pose. Swapping the two SnapRef images changed the output. The reference-free result before and after the adapter tests matched at the RGB pixel level.
+- **Anima 2.9B preview:** Reference Frame v1/v2, mixed SnapRef v2a and Role Ref KV v2/v3. Each run used actual model and adapter weights; the two reference slots were recorded in the runtime audit.
+- **MOSS-Image Base BF16:** Numbered SnapRef Moss PRE1 with one and two slots, an exclusion mask, native layout with color/depth pose, and regional layout with both color/depth pose and a Token character LoRA. The original Native Edit mode also generated. Identical regional PRE1 inputs produced identical RGB pixels, and the reference-free baseline matched before and after the reference runs.
+- **Windows:** The BAT checks cover downloading and installing the release. The trained-checkpoint runs above were on Linux.
+
+---
+
 # Validation for 0.2.0a4
 
 - Headless Chromium on Linux exercised the Forge 3D editor, scene and body filters, reopening saved random filters, and applying a fixed scene with a changed body profile.

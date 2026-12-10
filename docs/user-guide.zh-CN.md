@@ -37,7 +37,7 @@
 ### Windows 推荐：一个 BAT 完成安装与更新
 
 1. **完全退出 Forge Neo 及其启动终端。** 只关闭浏览器标签页并不会停止 Forge。
-2. 下载 **[Install-RS-MultiCharacter.bat](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a4/Install-RS-MultiCharacter.bat)**。通常不需要 Git 或管理员权限。
+2. 下载 **[Install-RS-MultiCharacter.bat](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a5/Install-RS-MultiCharacter.bat)**。通常不需要 Git 或管理员权限。
 3. 双击 BAT，粘贴 Forge 路径，或按 **Enter** 打开文件夹选择器。
 4. 选择**包含 `launch.py` 的 Forge Neo 目录**。选择便携版的外层目录时，安装器也会查找其中的 `webui`。不要选择模型目录或 ComfyUI。
 5. 安装器下载最新公开版本（**包括 Alpha**），验证 SHA-256 后安装。显示 **Installed** 后，用平时的启动器开启 Forge，再在浏览器按 **Ctrl+Shift+R**。BAT 不会自动启动 Forge。
@@ -200,22 +200,25 @@ DoRA、LoHa、LoKr、GLoRA、OFT、IA³ 等扩展格式取决于 Forge 加载器
 <a id="references"></a>
 ## 8. 参考图与学习式姿势引导
 
-在对应角色中用 **참조 이미지 넣기** 上传，设置 **이미지 참조 강도**（强度）和 **참조 이미지 긴 변**（长边，初始值 `384`）。用 **참조 해제** 解除。共享 **추가 기능 → 이미지 참조 방식** 中选择适合模型的方法。
+在各角色面板用 **참조 이미지 넣기** 上传图片，设置强度与长边。默认长边为 `384`。在 **Anima 슬롯 참조 방식** 可以按槽位覆盖全局默认方式。
 
-| Anima 方法 | 限制 |
+| Anima 参考方式 | 模型与可组合功能 |
 | --- | --- |
-| Reference frame | 需要匹配 2B／2.9B 结构的适配器；2.9B 使用专用权重。 |
-| Asymmetric v2 | 实验性，仅限 Anima 2B；原版未验证角色 LoRA 组合，因此会阻止此组合。 |
-| Role K/V | Anima 2B BF16/FP32；互动使用 baseline，部位强调为 `0`。使用角色 LoRA 时需要 **normal**。 |
-| SigLIP IP-Adapter | 旧方法，需要对应编码器与适配器依赖。 |
+| Reference Frame | Anima 2B 和 2.9B，各用对应适配器。 |
+| Reference Frame v2 | 2B 和 2.9B。2B 可关闭参考文本 K/V 缓存后与 LLLite 同用。需清除角色 LoRA。 |
+| SnapRef v2a | 2B 和 2.9B。可按槽位选择角色与画风或角色优先。可搭配 2B 的 LLLite 和 Normal 模式下的兼容角色 LoRA。 |
+| Role Ref KV v1/v2/v3 | v1 支持 2B，v2/v3 支持 2B 和 2.9B。选用 BF16 或 FP32、baseline 互动与部位强调 `0`。角色 LoRA 使用 Normal。v3 可按槽位添加独立姿势图。 |
+| SigLIP IP-Adapter | 使用专用编码器与适配器的旧方式。 |
 
-Guidance、适配器强度、参考倍率、校正和缓存属于方法专用设置，首次请保持不变。SD IP-Adapter 及 FLUX/Krea/MOSS 参考路径已接入，但本次发布未用对应训练后检查点验证生成。
+活动槽位使用同一 Anima 方式与版本。SnapRef v2a 的两个模式可以同时使用。
+
+**MOSS** 的活动槽位都选 Native Edit 或 SnapRef Moss PRE1。PRE1 使用 MOSS-Image Base 和 Flux2 VAE，支持区域布局和 MOSS 原生布局，可搭配彩色和深度 3D 姿势引导。角色 LoRA 需选择区域布局和 **token**。保真度 `1` 仅将参考添加到 CFG 正向分支。图片透明区域会被排除，另传的排除蒙版中白色也表示排除。Native Edit 使用区域布局。
 
 **学习式姿势：**先应用 3D 场景，然后在 **3D 학습된 자세 유도 → 자세 적용** 选择 **학습된 모델별 자세 어댑터**（`auto`）。设置强度与起止比例，结束必须晚于开始。原版适配器支持 Anima、Krea 2 和 MOSS，需要匹配权重；Anima 适配器要求对应 2B 结构。
 
 **Anima 3D 포즈 모델**可选择有描边的 **Outline 7000** 或以阴影表现体积的 **Shaded 6200**。权重放在 `models/model_patches/`，也可在首次使用时下载。
 
-**参考图和学习式姿势不能同时使用。** 学习式姿势还要求完整分辨率，因此渐进起始倍率须为 `1`。仅应用轮廓场景不会自动启用学习式姿势。
+使用学习式姿势时，将渐进起始倍率设为 `1`。
 
 参考图资源保存在本地 `models/rs_mc/assets/`，PNG／预设只保存资源 ID。上传须为不超过 2400 万像素的单张图像，保存时转为 RGB，长边最大 2048。请单独保留原文件，换一套安装环境时重新上传参考图。
 
@@ -227,7 +230,7 @@ Guidance、适配器强度、参考倍率、校正和缓存属于方法专用设
 - **상호작용 · 겹침 제어：**baseline、额外保持 3／6 步，或自定义边界保持与衰减。它调整重叠调度；动作仍需写在提示词中，不会自动解决手部接触或共享道具。
 - **카메라 조건：**启用后设置水平角、垂直角、距离、roll 和强度，可用于共享部分或共享＋角色。**영역 좌표 동기화** 可选固定、距离与旋转、透视投影。
 - **프롬프트 문법：**默认或 NovelAI 权重语法。这是权重解释，不会调用 NovelAI 服务。
-- **레이아웃 방식：**一般使用区域计算。**MOSS 기본 레이아웃 JSON** 仅限 MOSS，所有参与槽位都需要 Box 或蒙版，还须使用默认 ComfyUI 语法、不使用参考图，并将角色文本编码器 LoRA 强度设为 `0`。其他模型会显示原因并停止。自动选择按模型决定路径。
+- **레이아웃 방식：**一般使用区域计算。**MOSS 기본 레이아웃 JSON** 仅限 MOSS，所有参与槽位都需要 Box 或蒙版，还须使用默认 ComfyUI 语法，并将角色文本编码器 LoRA 强度设为 `0`。其他模型会显示原因并停止。自动选择按模型决定路径。
 
 <a id="progressive"></a>
 ## 10. 渐进分辨率

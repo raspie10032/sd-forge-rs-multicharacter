@@ -11,11 +11,38 @@ import numpy as np
 from .config import number
 from .shared.region_mask import RegionMask
 
+ANIMA_REFERENCE_CHOICES = (
+    ("reference_frame", "Reference Frame"),
+    ("reference_frame_v2", "Reference Frame v2"),
+    ("snapref", "SnapRef v2a · 캐릭터와 그림체"),
+    ("snapref_char", "SnapRef v2a · 캐릭터 중심"),
+    ("role_kv", "Role Ref KV v1"),
+    ("role_kv_v2", "Role Ref KV v2"),
+    ("role_kv_v3", "Role Ref KV v3"),
+    ("legacy", "SigLIP IP-Adapter"),
+)
+ANIMA_REFERENCE_METHODS = tuple(key for key, _ in ANIMA_REFERENCE_CHOICES) + ("asymmetric_v2",)
+MOSS_REFERENCE_METHODS = ("native_edit", "snapref_moss")
+
 ANIMA_POSE_ADAPTERS = {"outline_7000": "anima_pose", "shaded_6200": "anima_pose_shaded"}
 
 
 def learned_pose_enabled(settings):
     return settings.get("mode", "masks_only") == "auto" and settings.get("strength", 1) != 0
+
+
+def active_reference_rows(config):
+    slots = config.features.get("slots", {})
+    characters = (
+        (number_, slots.get(str(number_), {}))
+        for number_, character in enumerate(config.characters, 1)
+        if character.active and slots.get(str(number_), {}).get("kind") != "text"
+    )
+    return [
+        (slot, number_, row)
+        for slot, (number_, row) in enumerate(characters)
+        if row.get("reference") and row.get("reference_strength", 1) > 0
+    ]
 
 
 def mask_from_record(data):
@@ -70,6 +97,11 @@ def validate_features(data):
             "body_part_strength",
             "body_parts",
             "reference_resolution",
+            "anima_method",
+            "moss_method",
+            "moss_fidelity",
+            "reference_pose",
+            "reference_mask",
             "mask_margin",
             "mask_offset_x",
             "mask_offset_y",
@@ -94,8 +126,15 @@ def validate_features(data):
         from .shared.reference_image import validate_reference_size
 
         validate_reference_size(row.get("reference_resolution", 384))
-        if row.get("reference") is not None and not re.fullmatch(r"[a-f0-9]{64}", row["reference"]):
-            raise ValueError("Reference must be an uploaded image asset ID.")
+        for key in ("reference", "reference_pose", "reference_mask"):
+            value = row.get(key)
+            if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{64}", value)):
+                raise ValueError(f"{key} must be an uploaded image asset ID.")
+        if row.get("anima_method", "") not in ("", *ANIMA_REFERENCE_METHODS):
+            raise ValueError("Unknown slot Anima reference method.")
+        if row.get("moss_method", "native_edit") not in MOSS_REFERENCE_METHODS:
+            raise ValueError("Unknown slot MOSS reference method.")
+        number(row.get("moss_fidelity", 1.0), 0, 1, "MOSS reference fidelity")
         number(row.get("reference_strength", 1.0), 0, 2, "Reference strength")
         number(row.get("body_part_strength", 0.0), 0, 0.8, "Body part strength")
         if "body_parts" in row:
@@ -171,12 +210,7 @@ def validate_features(data):
             "adapter_strength",
         }:
             raise ValueError("Invalid reference settings.")
-        if ref.get("method", "reference_frame") not in (
-            "reference_frame",
-            "asymmetric_v2",
-            "role_kv",
-            "legacy",
-        ):
+        if ref.get("method", "reference_frame") not in ANIMA_REFERENCE_METHODS:
             raise ValueError("Invalid reference method.")
         number(ref.get("guidance", 4.5), 0, 20, "Reference guidance")
         number(ref.get("adapter_strength", 1.0), 0, 2, "Reference adapter strength")

@@ -5,12 +5,12 @@ import math
 from .region_mask import RegionMask, validate_mask_budget
 
 PIPE_TYPE = "RS_MC_CHARACTER_PIPE"
-LORA_MODES = ["normal", "precision"]
+LORA_MODES = ["normal", "precision", "token"]
 
 
 def validate_lora_mode(mode):
     if mode not in LORA_MODES:
-        raise ValueError("Choose normal or precision for LoRA application. / LoRA 적용 모드는 일반 또는 정밀을 선택해 주세요. / LoRA適用は通常または精密を選んでください。")
+        raise ValueError("Choose normal, precision or token for LoRA application. / LoRA 적용 방식으로 normal, precision, token 중 하나를 선택해 주세요.")
 
 
 @dataclass(frozen=True)

@@ -179,3 +179,64 @@ def test_anima_lllite_loads_checkpoint_weights():
     result = adapter.apply(torch.zeros(1, 4, 8), guide, 0, "self_attn_q_proj", .75)
     assert result.isfinite().all()
     assert torch.count_nonzero(result) == result.numel()
+
+
+def test_slot_reference_methods_round_trip_and_ignore_inactive_sources():
+    from rs_forge_mc.features import active_reference_rows
+    from rs_forge_mc.layout import resolve
+
+    asset = "a" * 64
+    reference = dict(reference=asset, anima_method="role_kv_v3", reference_pose="b" * 64,
+                     moss_method="snapref_moss", moss_fidelity=0.6, reference_mask="c" * 64)
+    config = Config(
+        (
+            Character(prompt="first"),
+            Character(prompt="disabled", enabled=False),
+            Character(prompt="second", x=0.7, box=(0.45, 0.2, 0.95, 0.8)),
+        ),
+        features={
+            "reference": {"method": "asymmetric_v2"},
+            "pose": {"mode": "auto"},
+            "slots": {
+                "2": {"reference": asset},
+                "3": reference,
+            },
+        },
+    )
+    restored = from_ui(to_ui(Config.from_json(config.to_json())))
+    assert active_reference_rows(restored) == [(1, 3, reference)]
+    assert restored.features["reference"]["method"] == "asymmetric_v2"
+    assert resolve(restored, "MOSS") == "moss_native"
+    token = replace(restored, settings=replace(restored.settings, lora_mode="token"))
+    assert token.to_pipe().lora_application_mode == "token"
+    assert resolve(token, "MOSS") == "regional"
+    with pytest.raises(ValueError, match="uploaded image asset ID"):
+        replace(config, features={"slots": {"3": {"reference_pose": 1}}})
+
+
+def test_reference_asset_preserves_transparency_and_separate_mask_overrides_it(monkeypatch, tmp_path):
+    import io
+
+    from PIL import Image
+
+    from rs_forge_mc import assets
+    from rs_forge_mc.references import moss_foreground, read_reference
+
+    monkeypatch.setattr(assets, "models_dir", lambda: tmp_path)
+
+    def save(image):
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG")
+        return assets.save_image(buffer.getvalue())["asset"]
+
+    image = Image.new("RGBA", (64, 64), (200, 30, 40, 0))
+    image.paste((200, 30, 40, 255), (0, 0, 32, 64))
+    key = save(image)
+    reference = read_reference(key, 64, 0.7, 3)
+    visible = moss_foreground({"reference": key}, reference.size)
+    assert tuple(visible[31:33]) == (255, 0)
+    mask = Image.new("L", (64, 64), 255)
+    mask.paste(0, (32, 0, 64, 64))
+    visible = moss_foreground({"reference": key, "reference_mask": save(mask)}, reference.size)
+    assert tuple(visible[31:33]) == (0, 255)
+    assert reference.image().getpixel((63, 0)) == (200, 30, 40)

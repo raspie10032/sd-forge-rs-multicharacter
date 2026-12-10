@@ -213,10 +213,11 @@ def build(script, is_img2img):
             gr.Markdown(
                 "장면 프리셋을 불러와 편집한 뒤 적용하면 같은 번호의 캐릭터에 실루엣 영역을 씁니다. 랜덤 장면은 설정한 인원수만큼 캐릭터 프롬프트를 켜세요. 첫 이미지 시드로 장면을 골라 한 생성 요청에 적용합니다."
             )
-        mode = gr.Radio(["normal", "precision"], value="precision", label="LoRA application mode / 적용 방식")
+        mode = gr.Radio(["normal", "precision", "token"], value="precision", label="LoRA application mode / 적용 방식")
         gr.Markdown(
             "**precision:** 캐릭터별로 계산해 분리 정확도를 우선합니다. 서로 다른 LoRA가 많으면 느려집니다. "
-            "**normal:** 한 번에 계산해 빠르지만 캐릭터 특징이 서로 섞일 수 있습니다."
+            "**normal:** 한 번에 계산해 빠르지만 캐릭터 특징이 서로 섞일 수 있습니다. "
+            "**token:** MOSS 영역별 레이아웃에서 캐릭터 LoRA를 토큰별로 적용합니다."
         )
         controls.append(mode)
         with gr.Accordion("추가 기능 / 마스크·카메라·참조·디테일러", open=False):

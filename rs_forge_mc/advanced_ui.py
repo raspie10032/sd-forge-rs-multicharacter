@@ -2,6 +2,9 @@
 """Accessible controls backed by one versioned Gradio JSON input."""
 
 
+from .features import ANIMA_REFERENCE_CHOICES
+
+
 def field(path, label, kind="number", value="", attrs=""):
     return f'<label>{label}<input data-rs-feature="{path}" type="{kind}" value="{value}" {attrs}></label>'
 
@@ -32,6 +35,11 @@ def slot_html(ident, i):
             value="384",
             attrs='min="64" max="1024" step="64"',
         )
+        + select(prefix + ".anima_method", "Anima 슬롯 참조 방식", [("", "전체 기본값"), *ANIMA_REFERENCE_CHOICES])
+        + select(prefix + ".moss_method", "MOSS 슬롯 참조 방식", [
+            ("native_edit", "Native Edit"), ("snapref_moss", "SnapRef Moss PRE1"),
+        ])
+        + field(prefix + ".moss_fidelity", "SnapRef Moss 원본 충실도", value="1", attrs='min="0" max="1" step=".05"')
         + field(prefix + ".mask_margin", "마스크 여유 폭 (픽셀)", value="0", attrs='min="0" max="128"')
         + field(prefix + ".mask_offset_x", "마스크 가로 이동", value="0", attrs='min="-1" max="1" step=".01"')
         + field(prefix + ".mask_offset_y", "마스크 세로 이동", value="0", attrs='min="-1" max="1" step=".01"')
@@ -41,6 +49,10 @@ def slot_html(ident, i):
 <button type="button" data-rs-mask-clear="{i + 1}">마스크 해제</button>
 <label class="rs-mc-upload">참조 이미지 넣기<input type="file" data-rs-reference="{i + 1}" accept="image/png,image/jpeg,image/webp"></label>
 <button type="button" data-rs-reference-clear="{i + 1}">참조 해제</button>
+<label class="rs-mc-upload">Role Ref KV v3 포즈 넣기<input type="file" data-rs-reference-pose="{i + 1}" accept="image/png,image/jpeg,image/webp"></label>
+<button type="button" data-rs-reference-pose-clear="{i + 1}">참조 포즈 해제</button>
+<label class="rs-mc-upload">SnapRef Moss 제외 마스크 넣기<input type="file" data-rs-reference-mask="{i + 1}" accept="image/png,image/jpeg,image/webp"></label>
+<button type="button" data-rs-reference-mask-clear="{i + 1}">참조 마스크 해제</button>
 <button type="button" data-rs-tag-reference="{i + 1}">참조 이미지 태그 분석</button>
 </div><p data-rs-slot-status="{i + 1}" role="status"></p><p data-rs-tag-result role="status"></p><small>마스크는 직접 그린 영역을 사용합니다. 부위 강조는 3D 장면 또는 OpenPose가 필요합니다. 글자 영역은 LoRA를 사용하지 않습니다.</small></details>'''
     )
@@ -109,13 +121,9 @@ def global_html(ident):
     html += '</div></details><details><summary>이미지 참조 방식</summary><div class="rs-mc-feature-grid">'
     html += select(
         "reference.method",
-        "Anima 참조 방식",
-        [
-            ("reference_frame", "Reference frame"),
-            ("asymmetric_v2", "Asymmetric v2 (실험적)"),
-            ("role_kv", "Role K/V (2B BF16/FP32)"),
-            ("legacy", "SigLIP IP-Adapter (이전 방식)"),
-        ],
+        "Anima 기본 참조 방식",
+        [(key if key != "reference_frame_v2" else "asymmetric_v2", title)
+         for key, title in ANIMA_REFERENCE_CHOICES],
     )
     html += field(
         "reference.guidance", "참조 Guidance", value="4.5", attrs='min="0" max="20" step=".1"'

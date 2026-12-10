@@ -1,6 +1,6 @@
 # RS MultiCharacter for Forge Neo
 
-**Easy Windows install:** close Forge Neo completely, then **[download the BAT](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a4/Install-RS-MultiCharacter.bat) → run → select the Forge folder**. It installs/updates and backs up the previous extension without Git. [Steps and rollback](docs/user-guide.md#windows-bat).
+**Easy Windows install:** close Forge Neo completely, then **[download the BAT](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a5/Install-RS-MultiCharacter.bat) → run → select the Forge folder**. It installs/updates and backs up the previous extension without Git. [Steps and rollback](docs/user-guide.md#windows-bat).
 
 **[Installation steps: URL, Git or ZIP, verification and updates](docs/user-guide.md#install)**
 
@@ -10,7 +10,7 @@
 
 Regional character prompts, masks, LoRAs, references and pose controls for Forge Neo, based on [ComfyUI RS MultiCharacter Sampler](https://github.com/raspie10032/ComfyUI_RS_MultiCharacter_Sampler).
 
-**Version `0.2.0a4`, alpha.** The original feature modules are now connected to Forge, except App Mode and per-character negatives. Actual-checkpoint validation is primarily **Anima 2B**. SD1.5, SDXL/Illustrious, FLUX, Krea 2 and MOSS have native runtime paths; small random-weight execution checks do not establish trained-checkpoint quality or all combinations.
+**Version `0.2.0a5`, alpha.** The original feature modules are now connected to Forge, except App Mode and per-character negatives. Actual-checkpoint validation is primarily **Anima 2B**. SD1.5, SDXL/Illustrious, FLUX, Krea 2 and MOSS have native runtime paths; small random-weight execution checks do not establish trained-checkpoint quality or all combinations.
 
 ![Actual Forge generation](docs/images/two-character-example.png)
 
@@ -37,6 +37,8 @@ Tested host: Forge Neo neo-2.31, `4f4284b02a5c814b81c328c64ed7e99a139f21ef`, Pyt
 ![Floating input form](docs/images/floating-editor.png)
 
 Character forms now include painted/imported masks, mask expansion/position/scale, reference images, body-part emphasis and literal text regions. The advanced panel adds interaction schedules, camera conditions, NovelAI weighting syntax, progressive resolution, learned pose, references, detector-based detailers, taggers, folder processing and metadata exchange. The 3D editor includes image-to-3D estimation alongside joints/fingers, silhouettes, library and JSON/BVH/ZIP imports.
+
+Numbered references include SnapRef v2a, Reference Frame v2 and Role Ref KV through v3 on Anima. MOSS includes Native Edit and SnapRef Moss PRE1. See [model support and pose combinations](docs/user-guide.md#references).
 
 Native adapter loading plus the original additional formats support extended LoRA/DoRA/LoHa/LoKr/GLoRA/OFT/IA³/diff/set deltas where Forge and the target layer support them. Normal falls back to Precision for unsupported shared execution; unmatched tensors fail explicitly.
 

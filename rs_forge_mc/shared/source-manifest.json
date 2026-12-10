@@ -71,7 +71,8 @@
     "pose_adapter.py": "173980aaad605e690264a9bd4e36b913ee5f36528eb6945481d60e6f6aeeb7c0",
     "app_catalog.py": "0c5384b2a6befd3ede88bbd81ef986f42fab8f2371c3ae9fd131633464bd7488",
     "app_wildcards.py": "ae032c9ce6315cdf7cb9e2b2e6464f5057635fdf1c36a83b0f9e37701afb1d6d",
-    "presets/pose3d/scene-presets.json": "b15be8f36de155050058a4e85da8ed58b17b695bf65efbaa1c0085e3191c1644"
+    "presets/pose3d/scene-presets.json": "b15be8f36de155050058a4e85da8ed58b17b695bf65efbaa1c0085e3191c1644",
+    "anima_snapref.py": "9ba938bdcafd59b46bf9fc1b6357586e34f451c6a9ac0a0025208d3b5a1fabf1"
   },
   "web_assets": {
     "web/pose3d/MHR-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
@@ -120,8 +121,8 @@
       "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
     },
     "rs_forge_mc/shared/anima_ref_v2.py": {
-      "sha256": "7f51205d81fff95c081b01e8d0125ab2ccc564e3c5c212306172e7bff656e565",
-      "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
+      "sha256": "643f76f8d5ebcf449a5f8e2fffc27ba0846dcbb42d20098c81aa5cc7e58d3abb",
+      "reason": "Keeps sample-scoped reference K/V banks on Forge and leaves active learned pose hooks on target predictions."
     },
     "rs_forge_mc/shared/pose_estimator.py": {
       "sha256": "73a9a403538692c58327f1f190dbdde82c535ddc8eefcedfddf40c2dc23f501a",
@@ -136,32 +137,32 @@
       "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
     },
     "rs_forge_mc/shared/reference_assets.py": {
-      "sha256": "0b3ca8e8396433be3e810a9f816b7c39928d09bec272ed36b1138c0e55ff6ef8",
-      "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
+      "sha256": "adb0e4664b9a2b139d1dbf2e5ef872018183963b58b60bafc4c0de857f7ffe8e",
+      "reason": "Labels and verifies the adapter assets through Forge host callbacks."
     },
     "rs_forge_mc/shared/native_reference.py": {
       "sha256": "80c70585a0edae5839287357a0233223799724ed9a2b0b1618ad80a5a440642f",
       "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
     },
     "rs_forge_mc/shared/anima_role_kv.py": {
-      "sha256": "fff253324e80802d36d90d92717a9f6d25b5a35deb1087b530165e7d9cdd480c",
-      "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
+      "sha256": "2ac7670db00d81976e43b262bc23830400847863c63e5d13eb2a2e1e6feae6f9",
+      "reason": "Ports Role Ref KV v2/v3 numbered image and pose caches with Forge VAE access."
     },
     "rs_forge_mc/shared/krea_pose_backend.py": {
       "sha256": "ae82202a2c374c52929f01bb6496c6b87ddd71f2233fe74faa6ded2db445020d",
       "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
     },
     "rs_forge_mc/shared/joint_engine.py": {
-      "sha256": "33f8fdf9d4c7c740a199473fb5c598e5a7312e33d3ed3017ad5b5b24e046a96f",
-      "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
+      "sha256": "68387463ad905c577587ecc2773a2ea1ba120812033c937532d8891aaf22e0f7",
+      "reason": "Scopes MOSS Token LoRA and SnapRef after Forge joint-caption routing."
     },
     "rs_forge_mc/shared/anima_ref_frame.py": {
-      "sha256": "318ac59fdbe6114d68822e56b646376afd7b3eb7099abd1e235ec4220f78b803",
-      "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
+      "sha256": "3d9dd6c0865aff10265a9c575d7f0e2f396b20377c626a9e401759f07bf3ac83",
+      "reason": "Adds clean reference prefills while preserving Forge's model view and attention APIs."
     },
     "rs_forge_mc/shared/engine.py": {
-      "sha256": "c6a77ef232468ca89f09e42c41bc560580edf9b35f6aad068a8fb79aa3aea72d",
-      "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
+      "sha256": "806d86938f25b0d67f855d286d5336171bf2e4efe527826b087d1b23fcdf282d",
+      "reason": "Invokes the numbered SnapRef Anima attention hook within the existing regional engine."
     },
     "rs_forge_mc/shared/progressive.py": {
       "sha256": "39d9b1eb532f2ed3c67f411f82fe7b67be87e5308d29a9dcd4f1730786bfce31",
@@ -196,8 +197,8 @@
       "reason": "Ports the tag iterator used for deduplicating action tags."
     },
     "rs_forge_mc/shared/reference_assets.json": {
-      "sha256": "ef0418a0e03e074302ec3d54ef0c16d698ccd00fd16e7c93adbd0905c65b171a",
-      "reason": "Adds the Shaded 6200 model to the Forge asset catalogue."
+      "sha256": "2d2239601e36e93a4621f8b2016298414095924a6abbae0ceadc30eccc6b7365",
+      "reason": "Pins the new Anima and MOSS reference weights and retains Forge pose entries."
     },
     "rs_forge_mc/shared/web/pose3d/editor.css": {
       "sha256": "a9369f74078b73eb299a790125aadc961ce4301022da614bd8ce4d591bc5e9db",
@@ -206,6 +207,22 @@
     "rs_forge_mc/shared/web/pose3d/index.html": {
       "sha256": "63c25434478d8c0b9bb911f04723afe4d23019a6321097fe8466b8f7afe106d5",
       "reason": "Adds scene filters and body types to the standalone Forge editor."
+    },
+    "rs_forge_mc/shared/anima_role_native.py": {
+      "sha256": "5037816eebec607b23c30cfb42132454f5a9ae4fefdb7a54c15ec131bb2c096a",
+      "reason": "Ports separate v3 pose latents and maps 28 source blocks across the 40-block Anima model."
+    },
+    "rs_forge_mc/shared/anima_snapref.py": {
+      "sha256": "69ac16d2af4321b2e5cb8fcf420274a2f65781cd23de80dc5ce9942cd75116b8",
+      "reason": "Adapts SnapRef reference prefills to Forge's already processed Anima text conditioning."
+    },
+    "rs_forge_mc/shared/characters.py": {
+      "sha256": "7e3b7b851229fbb1d943b985e19409d5e87d2e004d285df2f9881975254a84f6",
+      "reason": "Adds Token to the Forge pipe for MOSS regional execution."
+    },
+    "rs_forge_mc/shared/image_reference.py": {
+      "sha256": "cd86276ae686a76506e77ea65b361400fc23f54677c674dc42f54d647f09c319",
+      "reason": "Adds typed SnapRef selections, fidelity and optional foreground masks."
     }
   },
   "additional_sources": {
@@ -221,7 +238,9 @@
     "rs_forge_mc/vendor_sam3d/model/transformer.py": "4f5a3cb409e680e14ad1cbc5fcbac05891ee5f23abbba1dd3fb8e78994d98003",
     "rs_forge_mc/vendor_sam3d/utils.py": "5a8e284bf47b925d7649853d0ba9bb68a363f8bf76340759f77700102dfe4133",
     "rs_forge_mc/anima_lllite.py": "d4c5912d7b888d694840b0e6451c16c5216c7d29482472946c453c452d117f76",
-    "rs_forge_mc/sam_support.py": "beb557ae5608ae337649f7623e284fc7a9ea51f66b4de641a273866ae8d7266f"
+    "rs_forge_mc/sam_support.py": "beb557ae5608ae337649f7623e284fc7a9ea51f66b4de641a273866ae8d7266f",
+    "rs_forge_mc/moss_reference_runtime.py": "2c6ecb84efeb568e4119a784a746de3b8e8f04c0c21a11af6050b198d687ef92",
+    "rs_forge_mc/moss_token_lora.py": "5c29b358f6313d96846f06039824ec2bd5e5501f751a221b06474eb4aca1fca4"
   },
   "adaptation_notes": "shared engine arithmetic is retained; selected imports, Forge Krea positive image context, inference host and editor transport are adapted explicitly. additional_sources derive from local ComfyUI comfy/ldm/sam3d_body and comfy/ldm/anima/lllite.py.",
   "additional_source_origins": {
@@ -260,12 +279,26 @@
     "rs_forge_mc/vendor_sam3d/utils.py": {
       "source": "ComfyUI/comfy/ldm/sam3d_body/utils.py",
       "original_sha256": "286f89eeeae4e4a042c43b8d65ab506a0aa0ba2a584db9a668efa6f2b86e7945"
+    },
+    "rs_forge_mc/moss_reference_runtime.py": {
+      "source": "ComfyUI_RS_MultiCharacter_Sampler/v1.1.29/moss_snapref.py",
+      "original_sha256": "9139c3672dd31041dcc20756aa8e4769569bf8dad5f9781fb1bc62e2de3e84aa"
+    },
+    "rs_forge_mc/moss_token_lora.py": {
+      "source": "ComfyUI_RS_MultiCharacter_Sampler/v1.1.29/token_lora.py",
+      "original_sha256": "56c69b0712d7ddf7c3843974bf481fdddeed9e7a3f4c09a6e04ae0c1ecc54946"
     }
   },
   "source_updates": {
     "v1.1.29": {
       "commit": "f3d0fbf86b3ac096ab58ee70a82d65c93e3a6f75",
       "files": [
+        "anima_ref_frame.py",
+        "anima_ref_v2.py",
+        "anima_role_kv.py",
+        "anima_role_native.py",
+        "anima_snapref.py",
+        "image_reference.py",
         "layout.py",
         "mhr.py",
         "pose3d.py",

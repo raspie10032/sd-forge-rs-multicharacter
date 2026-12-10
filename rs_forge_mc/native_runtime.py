@@ -128,13 +128,18 @@ def krea_blocks(dm):
 
 
 class NativeRuntime:
-    def __init__(self, config, contexts, plans, family, pipe=None, size=(1024, 1024)):
+    def __init__(self, config, contexts, plans, family, pipe=None, size=(1024, 1024), *, root=None):
         self.config, self.family = config, family
         from .layout import resolve
 
         self.native_layout = resolve(config, family) == "moss_native"
         self.pipe = pipe or config.to_pipe()
         self.characters = self.pipe.regions
+        if family == "MOSS":
+            active_loras = {
+                character.lora_name for character in self.characters if character.lora_strength
+            }
+            plans = {name: plan for name, plan in plans.items() if plan.paths and name in active_loras}
         self.contexts = tuple(text_tensor(c).detach().cpu() for c in contexts)
         self.plans = plans
         self.audit = {
@@ -226,10 +231,23 @@ class NativeRuntime:
                 self.shared_lora = SharedLora(plans, self.characters)
             except SharedLoraUnsupported as error:
                 self.audit["lora_fallback_reason"] = str(error)
-        self.audit.update(
-            requested_lora_mode=s.lora_mode,
-            effective_lora_mode="normal" if self.shared_lora else "precision" if plans else "none",
-        )
+        self.routing.token_lora = None
+        if plans and s.lora_mode == "token":
+            if family != "MOSS" or self.native_layout:
+                raise ValueError("Token character LoRA requires MOSS with regional layout.")
+            from .moss_token_lora import MossTokenLora
+
+            self.routing.token_lora = MossTokenLora(plans, self.characters, self.masks, root=root)
+            self.audit["token_lora"] = self.routing.token_lora.audit
+        effective_lora_mode = "none"
+        if plans:
+            effective_lora_mode = "precision"
+            if self.shared_lora is not None:
+                effective_lora_mode = "normal"
+            elif self.routing.token_lora is not None:
+                effective_lora_mode = "token"
+        self.audit.update(requested_lora_mode=s.lora_mode, effective_lora_mode=effective_lora_mode)
+        self.moss_reference = None
         self.reference = None
         self.reference_bank = None
         self.pose_runtime = None
@@ -322,13 +340,16 @@ class NativeRuntime:
             return original(x, t, context=context, **kwargs)
 
         base = Executor(execute, view)
+        moss_base = base
+        if self.moss_reference is not None:
+            moss_base = Executor(lambda *a, **kw: self.moss_reference.forward(base, *a, **kw), view)
 
         def routed(x, t, context=None, **kwargs):
             options = kwargs.get("transformer_options", {})
             options.update(cond_or_uncond=rows, sigmas=sigma)
             kwargs["transformer_options"] = options
             if self.native_layout:
-                return base(x, t, context, **kwargs)
+                return moss_base(x, t, context, **kwargs)
             if self.family == "Anima":
                 context = text_tensor(context)
                 target = base
@@ -353,7 +374,7 @@ class NativeRuntime:
             if self.family in ("SDXL", "SD1.5"):
                 return self.routing.forward(base, x, t, context, **kwargs)
             if self.family == "MOSS":
-                return self.routing.moss_forward(base, x, t, context, **kwargs)
+                return self.routing.moss_forward(moss_base, x, t, context, **kwargs)
             if self.family == "Krea2":
                 if context.ndim == 4:
                     context = context.flatten(2)
@@ -361,17 +382,24 @@ class NativeRuntime:
             method = self.routing.flux3_forward if self.family == "FLUX3" else self.routing.flux_forward
             return method(base, x, t, context, **kwargs)
 
-        dm.forward = routed
         shape = x.shape[-2:]
         weights = prediction_masks(self.characters, *shape, x.device, feather=self.feather)
         lengths = [c["c_crossattn"].shape[-2]] + [ct.shape[1] for ct in self.contexts]
         grid = [v // getattr(dm, "patch_spatial", 1) for v in shape]
         self.audit["model_calls"] += 1
+        dm.forward = routed
         try:
+            if self.family == "Anima":
+                from .anima_reference_runtime import forward_scope
+
+                reference_scope = forward_scope(self, view, x, rows, apply_model.__self__.computation_dtype)
+            else:
+                reference_scope = nullcontext()
             with (
                 comfy_math(dm) if self.family == "Anima" else nullcontext(),
                 anima_ops(dm) if self.family == "Anima" else nullcontext(),
                 krea_blocks(dm) if self.family == "Krea2" else nullcontext(),
+                reference_scope,
             ):
 
                 def predict():
@@ -380,7 +408,7 @@ class NativeRuntime:
                             value = apply_model(x, t, **c)
                         self.audit["prediction_passes"] += 1
                         return value
-                    if not self.plans:
+                    if not self.plans or self.routing.token_lora is not None:
                         self.audit["prediction_passes"] += 1
                         return apply_model(x, t, **c)
                     value = torch.zeros_like(x)
@@ -396,17 +424,18 @@ class NativeRuntime:
                         self.audit["prediction_passes"] += 1
                     return value
 
-                with nullcontext():
-                    from .learned_pose import scope as pose_scope
+                from .learned_pose import scope as pose_scope
 
-                    with pose_scope(self, apply_model.__self__, x, sigma):
-                        result = predict()
-                        if self.reference:
+                with pose_scope(self, apply_model.__self__, x, sigma):
+                    result = predict()
+                    if self.reference:
+                        try:
                             for bank in range(self.reference.reference.shape[2]):
                                 self.reference_bank = bank
                                 value = predict()
                                 for index, kind in enumerate(rows):
                                     self.reference_values[bank, kind] = value[index : index + 1]
+                        finally:
                             self.reference_bank = None
                 return result
         finally:
@@ -448,12 +477,14 @@ class NativeRuntime:
         return args["input"] - result
 
     def clear(self):
-        if self.reference:
-            self.reference.clear()
-        if getattr(self.routing, "role_kv_runtime", None):
-            role = self.routing.role_kv_runtime
-            role.banks = role.engine = role.grid = None
-            role.latents.clear()
+        if self.family == "Anima":
+            from .anima_reference_runtime import close_anima
+
+            close_anima(self)
+        if self.moss_reference is not None:
+            self.moss_reference.clear()
+        if self.routing.token_lora is not None:
+            self.routing.token_lora.clear()
         self.routing.state = None
         if hasattr(self.routing, "pose_kv"):
             self.routing.pose_kv.clear()

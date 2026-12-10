@@ -68,7 +68,21 @@ def prepare(runtime, unet, p, width, height):
         patches, remaining = load_lora(weights, model_lora_keys_unet(unet.model, {}))
         if remaining or not patches:
             raise ValueError("Pose adapter tensors do not match this model: " + str(list(remaining)[:3]))
-        plan["lora"] = WeightDeltaPlan(unet.model, patches)
+        if runtime.family == "MOSS":
+            from .moss_token_lora import raw_factors
+
+            by_path = {}
+            for key, patch in patches.items():
+                name, offset = key if isinstance(key, tuple) else (key, None)
+                by_path.setdefault(name.removesuffix(".weight"), []).append((name, patch, offset))
+            plan["factors"] = {
+                name: tuple(raw_factors(unet.model.get_submodule(name), rows))
+                for name, rows in by_path.items()
+            }
+            plan["cache"] = {}
+            plan["embed_cache"] = {}
+        else:
+            plan["lora"] = WeightDeltaPlan(unet.model, patches)
         vae = VAEView(p.sd_model.forge_objects.vae)
         if runtime.family == "MOSS":
             plan["control"] = torch.cat([vae.process(vae.encode(image(a))) for a in (color, depth)], 1)
@@ -108,6 +122,8 @@ def scope(runtime, root, x, sigma):
     handles = []
     try:
         if plan["family"] == "Anima":
+            from .anima_reference_runtime import clean_reference_active
+
             dtype = root.diffusion_model.blocks[0].self_attn.q_proj.weight.dtype
             model = plan["model"].to(device=x.device, dtype=dtype)
             key = (tuple(x.shape[-2:]), str(x.device), dtype)
@@ -135,28 +151,60 @@ def scope(runtime, root, x, sigma):
                 ):
 
                     def hook(module, args, i=i, target=target):
+                        if clean_reference_active():
+                            return None
                         return (model.apply(args[0], cond, i, target, plan["strength"]), *args[1:])
 
                     handles.append(block.get_submodule(path).register_forward_pre_hook(hook))
             yield
-        else:
-            if plan["family"] == "MOSS":
-                embedder = root.diffusion_model.video_embedder
+        elif plan["family"] == "MOSS":
+            from .moss_reference_runtime import POSE_ACTIVE, READING_REFERENCE
+            from .moss_token_lora import hooked_ffn, joint_ffn_indices
 
-                def full(module, args, output):
-                    target = args[0]
-                    h, w = x.shape[-2:]
+            dm = root.diffusion_model
+            embedder = dm.video_embedder
+            h, w = x.shape[-2:]
+            ffn_indices = joint_ffn_indices(plan["factors"])
+
+            def full(module, args, output):
+                target = args[0]
+                cache_key = h, w, target.device, target.dtype
+                if cache_key not in plan["embed_cache"]:
                     control = (
-                        common_upscale(plan["control"].to(x), w, h, "bilinear").flatten(2).transpose(1, 2)
+                        common_upscale(plan["control"].to(target), w, h, "bilinear")
+                        .flatten(2)
+                        .transpose(1, 2)
                     )
+                    weight = plan["embedder"]["video_embedder.weight"].to(target)
+                    bias = plan["embedder"]["video_embedder.bias"].to(target)
+                    plan["embed_cache"][cache_key] = control, weight, bias
+                control, weight, bias = plan["embed_cache"][cache_key]
+                if READING_REFERENCE.get():
+                    control = target.new_zeros((*target.shape[:2], control.shape[-1]))
+                else:
                     control = control.expand(target.shape[0], -1, -1)
-                    return torch.nn.functional.linear(
-                        torch.cat((target, control), -1),
-                        plan["embedder"]["video_embedder.weight"].to(target),
-                        plan["embedder"]["video_embedder.bias"].to(target),
-                    )
+                return torch.nn.functional.linear(torch.cat((target, control), -1), weight, bias)
 
-                handles.append(embedder.register_forward_hook(full))
+            handles.append(embedder.register_forward_hook(full))
+            for path, factors in plan["factors"].items():
+
+                def add_pose(module, args, output, factors=factors):
+                    target = args[0]
+                    for factor in factors:
+                        key = id(factor), target.device, target.dtype
+                        if key not in plan["cache"]:
+                            plan["cache"][key] = factor.prepare(target)
+                        output = output + factor.delta(target, output, plan["strength"], plan["cache"][key])
+                    return output
+
+                handles.append(root.get_submodule(path).register_forward_hook(add_pose))
+            active = POSE_ACTIVE.set(True)
+            try:
+                with hooked_ffn(dm, ffn_indices):
+                    yield
+            finally:
+                POSE_ACTIVE.reset(active)
+        else:
             with plan["lora"].applied(root, plan["strength"]):
                 yield
     finally:

@@ -34,7 +34,31 @@ class ImageReference:
 
 @dataclass(frozen=True)
 class RoleKVImageReference(ImageReference):
-    """Anima learned Role K/V adapter, not the reference-frame adapter."""
+    """Numbered character reference for Anima Role Ref KV."""
+    version: str = 'v1'
+    pose: ImageReference | None = None
+
+
+@dataclass(frozen=True)
+class SnapRefImageReference(ImageReference):
+    mode: str = 'cs'
+
+
+@dataclass(frozen=True)
+class MossSnapRefImageReference(ImageReference):
+    foreground: bytes | None = field(default=None, repr=False)
+    fidelity: float = 1.
+
+    @property
+    def source(self):
+        if self.foreground is None:
+            return super().source
+        return 'sha256:' + hashlib.sha256(self.pixels + self.foreground).hexdigest()
+
+
+@dataclass(frozen=True)
+class FrameV2ImageReference(ImageReference):
+    """Opt in to the asymmetric rank-64 reference frame."""
 
 
 def anima_method_input():

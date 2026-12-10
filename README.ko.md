@@ -1,6 +1,6 @@
 # RS MultiCharacter for Forge Neo
 
-**Windows 간편 설치:** Forge Neo를 완전히 종료한 뒤 **[설치 BAT 다운로드](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a4/Install-RS-MultiCharacter.bat) → 실행 → Forge 폴더 선택**. Git 없이 설치·업데이트와 이전 확장 백업을 처리합니다. [사용 순서·백업 복원](docs/user-guide.ko.md#windows-bat).
+**Windows 간편 설치:** Forge Neo를 완전히 종료한 뒤 **[설치 BAT 다운로드](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a5/Install-RS-MultiCharacter.bat) → 실행 → Forge 폴더 선택**. Git 없이 설치·업데이트와 이전 확장 백업을 처리합니다. [사용 순서·백업 복원](docs/user-guide.ko.md#windows-bat).
 
 **[설치 방법 바로 보기: URL·Git·ZIP, 설치 확인과 업데이트](docs/user-guide.ko.md#install)**
 
@@ -10,7 +10,7 @@
 
 **Forge Neo에서 캐릭터별 프롬프트·영역·LoRA·이미지 참조를 조합하는 확장**입니다. [ComfyUI 원본](https://github.com/raspie10032/ComfyUI_RS_MultiCharacter_Sampler)의 영역 attention과 기능 모듈을 Forge 실행부에 연결했습니다.
 
-**현재 `0.2.0a4` 알파입니다.** 앱 모드와 캐릭터별 네거티브는 제외했습니다. Anima 외에 SD1.5·SDXL/Illustrious·FLUX·Krea 2·MOSS 실행 경로도 추가했지만, 실제 체크포인트 생성 검증은 Anima 2B 중심입니다. 다른 모델의 작은 네이티브 모델 검사는 실제 체크포인트 품질 검증을 뜻하지 않습니다.
+**현재 `0.2.0a5` 알파입니다.** 앱 모드와 캐릭터별 네거티브는 제외했습니다. Anima 외에 SD1.5·SDXL/Illustrious·FLUX·Krea 2·MOSS 실행 경로도 추가했지만, 이번 참조 업데이트는 실제 Anima 2B·2.9B와 MOSS-Image Base에서 검증했습니다.
 
 ![실제 Forge에서 생성한 우산 공유 장면](docs/images/two-character-example.png)
 
@@ -47,7 +47,7 @@ LoRA는 드롭다운으로 선택합니다. 캐릭터 문장 안의 `<lora:...>`
 - 캐릭터 창: **직접 그리는 마스크 / 외부 마스크**, 여유 폭·이동·확대, **이미지 참조 업로드**, 신체 부위 강조, **글자 영역**.
 - 공통 추가 기능: **상호작용 경계 스케줄**, 카메라 조건과 좌표 동기화, NovelAI 가중치 문법, **점진 해상도 샘플러**.
 - 3D: 관절·손가락·실루엣·라이브러리·JSON/BVH/ZIP 가져오기, **학습된 자세 어댑터**, **이미지→3D** 추정.
-- 참조: Anima reference frame / asymmetric v2 / Role K/V / legacy, SD 계열 IP-Adapter, FLUX·Krea·MOSS의 원본 참조 경로.
+- 참조: Anima 슬롯별 SnapRef v2a·Reference Frame v2·Role Ref KV v2/v3, MOSS Native Edit·SnapRef Moss PRE1, SD IP-Adapter, FLUX·Krea 참조.
 - 보정: **SEGM / BBOX / SAM 디테일러**, WD/PixAI 태거, 생성 후 보정, **로컬 폴더 일괄 보정**.
 - 어댑터: Forge 네이티브 형식과 원본의 추가 LoHa·LoKr·DoRA·GLoRA·OFT·IA³·diff/set 등의 delta 연결. 레이어/형식이 맞지 않으면 오류로 알립니다. Normal 미지원 형식은 Precision으로 전환합니다.
 - 설정: Forge PNG 복원·JSON 프리셋, **ComfyUI RS / NAI PNG·JSON 가져오기와 NAI 호환 JSON 내보내기**.
@@ -66,7 +66,7 @@ LoRA는 드롭다운으로 선택합니다. 캐릭터 문장 안의 `<lora:...>`
 
 ## 검증 범위
 
-Anima 실제 생성으로 마스크·부위 강조·상호작용·카메라·글자 영역·점진 해상도·학습된 자세·참조 4종·디테일러를 확인했습니다. 3D 추정과 WD/PixAI 태거도 실제 가중치로 실행했습니다. 작은 실제 모델 36조건의 ComfyUI 계산 대조는 최대 오차 0이며, **모든 추가 기능과 모델 조합의 최종 PNG가 동일하다는 뜻은 아닙니다.** [검증 기록](docs/validation.md).
+Anima 실제 생성으로 마스크·부위 강조·상호작용·카메라·글자 영역·점진 해상도·학습된 자세·참조·디테일러를 확인했습니다. 3D 추정과 WD/PixAI 태거도 실제 가중치로 실행했습니다. 작은 실제 모델 36조건의 ComfyUI 계산 대조는 최대 오차 0이며, **모든 추가 기능과 모델 조합의 최종 PNG가 동일하다는 뜻은 아닙니다.** [검증 기록](docs/validation.md).
 
 10슬롯은 정확한 인원수 보장이 아닙니다. 2/3/4인 비교에서 양쪽 모두 인원이 늘면 외형·역할 혼합과 누락이 생겼습니다. 다른 attention 교체 확장, ControlNet 조합, 양자화/GGUF 모델 조합과 다른 OS는 검증 범위 밖입니다. Nunchaku는 별도 실행 체계여서 차단합니다.
 

@@ -11,15 +11,16 @@ from .host import models_dir
 from .config import Config, Character, Settings
 
 
-def read_image(raw):
+def read_image(raw, *, preserve_alpha=False):
     with Image.open(io.BytesIO(raw)) as im:
         if im.width * im.height > 24_000_000 or getattr(im, "n_frames", 1) != 1:
             raise ValueError("Use a single image up to 24 megapixels.")
-        return ImageOps.exif_transpose(im).convert("RGB")
+        has_alpha = "A" in im.getbands() or "transparency" in im.info
+        return ImageOps.exif_transpose(im).convert("RGBA" if preserve_alpha and has_alpha else "RGB")
 
 
 def save_image(raw):
-    im = read_image(raw)
+    im = read_image(raw, preserve_alpha=True)
     im.thumbnail((2048, 2048))
     buf = io.BytesIO()
     im.save(buf, format="PNG")

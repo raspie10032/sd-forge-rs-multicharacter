@@ -2,7 +2,7 @@
 
 전체 사용 순서 / Complete user guides: [한국어](user-guide.ko.md) · [English](user-guide.md) · [日本語](user-guide.ja.md) · [简体中文](user-guide.zh-CN.md).
 
-`0.2.0a1`의 선택 기능 안내입니다. 기본 멀티캐릭터 생성은 추가 패키지가 필요 없습니다. 아래 명령은 **Forge가 실제 사용하는 Python**으로 실행합니다. 개발 검사 전용 `requirements-dev.txt`를 Forge에 설치하지 마세요.
+기본 멀티캐릭터 생성은 추가 패키지가 필요 없습니다. 아래 명령은 **Forge가 실제 사용하는 Python**으로 실행합니다. 개발 검사 전용 `requirements-dev.txt`를 Forge에 설치하지 마세요.
 
 ## 마스크·부위·글자
 
@@ -23,13 +23,15 @@
 
 ## 이미지 참조·학습된 포즈
 
-각 캐릭터에 **참조 이미지 넣기**로 업로드하고 강도·긴 변 해상도를 설정합니다. 공통 참조 패널에서 Anima 방식을 선택합니다. 모델별 원본 어댑터·인코더는 선택 기능을 실행할 때 검증/준비됩니다. PNG에는 이미지 원본 대신 로컬 자산 ID가 저장됩니다. 파일은 **`models/rs_mc/assets/`**에 보관됩니다.
+각 캐릭터의 **참조 이미지 넣기**와 **Anima 슬롯 참조 방식** 또는 **MOSS 슬롯 참조 방식**을 사용합니다. 모델별 어댑터와 인코더는 해당 기능을 처음 실행할 때 준비합니다. 이미지는 `models/rs_mc/assets/`에 저장하고 PNG와 프리셋에는 로컬 자산 ID를 남깁니다.
+
+앞선 설치에서 참조 사용 시 의존성이 없다고 표시되면 Forge가 쓰는 Python에서 설치합니다.
 
 ```bash
 python -m pip install -r extensions/sd-forge-rs-multicharacter/requirements-reference.txt
 ```
 
-원본과 같은 제한이 있습니다. 참조와 학습된 자세는 함께 쓰지 않습니다. Role K/V는 baseline 상호작용·부위 강조 0을 사용하고 캐릭터 LoRA는 Normal이 필요합니다. Asymmetric v2는 Anima 2B 전용이며 캐릭터 LoRA 조합은 원본에서 검증되지 않아 차단합니다. Anima 2.9B에는 전용 frame 어댑터가 필요합니다. SD·FLUX·Krea·MOSS 참조 경로는 연결됐지만 이번 배포에서 해당 실제 체크포인트로 생성하지 않았습니다.
+Anima 2B·2.9B의 SnapRef v2a, Reference Frame v2와 Role Ref KV v2·v3, 그리고 MOSS의 SnapRef Moss PRE1은 [이미지 참조와 학습된 자세 유도](user-guide.ko.md#references)에서 각 조합을 확인할 수 있습니다.
 
 3D 편집기에서는 **이미지→3D**로 선명한 한 사람의 크롭을 넣을 수 있습니다. SAM 3D Body 모델은 약 2.83 GB이며 `models/detection/`에서 찾습니다. 추정 결과는 수정 가능한 MHR 관절과 입력 프레임을 포함합니다. 가려진 신체와 깊이를 정확히 복원한다는 뜻은 아닙니다. 학습된 자세 유도는 3D 장면을 적용하고 공통 패널에서 자세 적용을 자동으로 바꿉니다.
 

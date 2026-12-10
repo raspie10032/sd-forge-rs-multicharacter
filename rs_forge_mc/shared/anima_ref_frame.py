@@ -19,6 +19,13 @@ import torch.nn.functional as F
 
 KEY = 'rs_anima_ref_frame'
 PLAN = 'rs_anima_ref_frame_plan'
+INSERTED_29B = frozenset((2, 5, 8, 11, 14, 17, 21, 24, 27, 30, 33, 36))
+
+
+def base_block_indices(count):
+    if count not in (28, 40):
+        raise ValueError('Anima reference adapter requires 2B (28 blocks) or 2.9B (40 blocks).')
+    return tuple(i for i in range(count) if count == 28 or i not in INSERTED_29B)
 
 
 @dataclass(frozen=True)
@@ -198,10 +205,12 @@ def prepare_reference_latents(plan, refs, vae, width, height, steps,
     active = [stage for stage in stages if stage['start'] < end_step]
     sources = {}
     if refs:
+        ordered = []
         for _, ref in refs:
-            if ref.source not in sources:
-                sources[ref.source] = torch.from_numpy(np.asarray(ref.image()).copy()).float()[None]/255.
-        ordered = [ref.source for _, ref in refs]
+            key = (ref.source, ref.size)
+            if key not in sources:
+                sources[key] = torch.from_numpy(np.asarray(ref.image()).copy()).float()[None]/255.
+            ordered.append(key)
     else:
         sources[None] = plan.pixels
         ordered = [None]
@@ -379,16 +388,22 @@ class FrameRuntime:
         if self.weights is not None:
             return
         count = len(dm.blocks)
-        if count not in (28, 40):
-            raise ValueError('Anima reference adapter supports 2B (28 blocks) or 2.9B (40 blocks).')
+        mapped = base_block_indices(count)
         from ..host import compat as comfy
         state = comfy.utils.load_torch_file(self.plan.adapter_path, safe_load=True)
+        prefix = 'diffusion_model.blocks.'
+        source = {int(key[len(prefix):].split('.', 1)[0]) for key in state
+                  if key.startswith(prefix) and key.endswith('.lora_down.weight')}
+        remap = count == 40 and self.plan.backend == 'asymmetric_v2' and source == set(range(28))
         weights = {}
         for key, down in state.items():
             if not key.startswith('diffusion_model.') or not key.endswith('.lora_down.weight'):
                 continue
             name = key[len('diffusion_model.'):-len('.lora_down.weight')]
             up = state.get(key.replace('lora_down', 'lora_up'))
+            if remap and name.startswith('blocks.'):
+                _, index, part = name.split('.', 2)
+                name = f'blocks.{mapped[int(index)]}.{part}'
             try:
                 module = dm.get_submodule(name)
             except AttributeError as error:
@@ -408,8 +423,6 @@ class FrameRuntime:
         # The published 2.9B conversion maps the 28 trained blocks around
         # twelve inserted blocks (Gazingstars123/Anima-2.9B expand_manifest.json).
         # Those blocks run normally without adapter hooks.
-        inserted = {2, 5, 8, 11, 14, 17, 21, 24, 27, 30, 33, 36}
-        mapped = set(range(count)) - (inserted if count == 40 else set())
         expected = {f'blocks.{i}.{part}' for i in mapped for part in (
             'self_attn.q_proj', 'self_attn.k_proj', 'self_attn.v_proj', 'self_attn.output_proj',
             'cross_attn.q_proj', 'cross_attn.k_proj', 'cross_attn.v_proj', 'cross_attn.output_proj',
@@ -420,7 +433,7 @@ class FrameRuntime:
                              '모델에 맞는 참조 어댑터를 선택해 주세요. 2.9B는 변환된 29B 가중치가 필요합니다.')
         self.weights = weights
         self.audit.update(adapter_layers=len(weights), model_blocks=count, adapter_blocks=len(mapped),
-                          unchanged_new_blocks=sorted(set(range(count)) - mapped))
+                          unchanged_new_blocks=sorted(set(range(count)) - set(mapped)))
 
     @contextmanager
     def installed(self, dm, context, active):

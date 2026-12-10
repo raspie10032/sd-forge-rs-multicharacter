@@ -90,8 +90,8 @@ class Settings:
     lora_mode: str = "precision"
 
     def __post_init__(self):
-        if self.lora_mode not in ("normal", "precision"):
-            raise ValueError("LoRA mode must be normal or precision.")
+        if self.lora_mode not in ("normal", "precision", "token"):
+            raise ValueError("LoRA mode must be normal, precision or token.")
         number(self.common_prior, 0, 1, "Common prior")
         number(self.character_gain, 1, 3, "Character gain")
         number(self.separation, 0, 0.99, "Separation")

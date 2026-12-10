@@ -14,7 +14,9 @@
  function sync(id){let data;try{data=state(id);}catch{return;}
   for(const root of document.querySelectorAll(`[data-rs-target="${id}"]`))for(const control of root.querySelectorAll('[data-rs-feature]')){
    if(!defaults.has(control))defaults.set(control,control.type==='checkbox'?control.checked:control.value);
-   const value=get(data,control.dataset.rsFeature)??defaults.get(control);
+   let value=get(data,control.dataset.rsFeature)??defaults.get(control);
+   if(control.dataset.rsFeature==='reference.method'&&value==='reference_frame_v2')value='asymmetric_v2';
+   if(control.dataset.rsFeature.endsWith('.anima_method')&&value==='asymmetric_v2')value='reference_frame_v2';
    if(control.type==='checkbox'){if(control.checked!==Boolean(value))control.checked=Boolean(value);}
    else if(control!==document.activeElement&&control.value!==String(value))control.value=String(value);
   }
@@ -22,7 +24,7 @@
    const slot=row.querySelector('[data-rs-slot-status]')?.dataset.rsSlotStatus;
    const value=data.slots?.[slot]||{};
    const target=row.querySelector('[data-rs-slot-status]');
-   const message=[value.mask?`마스크 ${value.mask.width}×${value.mask.height}`:'기본 영역',value.reference?`참조 이미지 ${value.reference.slice(0,8)}`:''].filter(Boolean).join(' · ');if(target&&target.textContent!==message)target.textContent=message;
+   const message=[value.mask?`마스크 ${value.mask.width}×${value.mask.height}`:'기본 영역',value.reference?`참조 이미지 ${value.reference.slice(0,8)}`:'',value.reference_pose?'참조 포즈 연결됨':'',value.reference_mask?'참조 제외 마스크 연결됨':''].filter(Boolean).join(' · ');if(target&&target.textContent!==message)target.textContent=message;
   }
  }
  function maskDialog(id,slot){
@@ -48,11 +50,21 @@
   for(const control of root.querySelectorAll('[data-rs-feature]'))control.addEventListener('change',()=>{try{const data=state(id);set(data,control.dataset.rsFeature,control.type==='checkbox'?control.checked:control.type==='number'?Number(control.value):control.value);write(id,data);status(id,'설정 저장됨');}catch(error){status(id,error.message);}});
   for(const button of root.querySelectorAll('[data-rs-mask]'))button.onclick=()=>maskDialog(id,button.dataset.rsMask);
   for(const button of root.querySelectorAll('[data-rs-tag-reference]'))button.onclick=async()=>{button.disabled=true;const target=root.querySelector('[data-rs-tag-result]');try{const data=state(id),asset=data.slots?.[button.dataset.rsTagReference]?.reference;if(!asset)throw Error('참조 이미지를 먼저 넣어 주세요.');target.textContent='태그 분석 중… CPU 처리에 시간이 걸릴 수 있습니다.';const response=await fetch('/rs_mc_forge/reference/'+asset);if(!response.ok)throw Error('참조 이미지를 다시 업로드해 주세요.');const model=data.detailer?.tagger||'WD ViT v3';const result=await request('tag?model='+encodeURIComponent(model),{method:'POST',body:await response.blob()});target.textContent=Object.entries(result.tags).sort((a,b)=>b[1]-a[1]).slice(0,60).map(([name,score])=>`${name} (${score.toFixed(2)})`).join(', ');}catch(error){target.textContent=error.message;}finally{button.disabled=false;}};
-  for(const [selector,key,attr] of [['[data-rs-mask-clear]','mask','rsMaskClear'],['[data-rs-reference-clear]','reference','rsReferenceClear']])for(const button of root.querySelectorAll(selector))button.onclick=()=>{const data=state(id);if(data.slots?.[button.dataset[attr]])delete data.slots[button.dataset[attr]][key];write(id,data);};
+  const referenceFields=[['reference','reference'],['reference-pose','reference_pose'],['reference-mask','reference_mask']];
+  for(const [attribute,key] of [['mask','mask'],...referenceFields]){
+   for(const button of root.querySelectorAll(`[data-rs-${attribute}-clear]`)){
+    button.onclick=()=>{const data=state(id),row=data.slots?.[button.getAttribute(`data-rs-${attribute}-clear`)];if(row)delete row[key];write(id,data);};
+   }
+  }
   for(const upload of root.querySelectorAll('input[type=file]'))upload.onchange=async()=>{
    const file=upload.files[0];if(!file)return;upload.disabled=true;status(id,'처리 중…');
    try{
-    if(upload.hasAttribute('data-rs-reference')){const result=await request('reference',{method:'POST',body:file});const data=state(id);set(data,`slots.${upload.dataset.rsReference}.reference`,result.asset);write(id,data);}
+    const referenceField=referenceFields.find(([attribute])=>upload.hasAttribute(`data-rs-${attribute}`));
+    if(referenceField){
+     const [attribute,key]=referenceField,slot=upload.getAttribute(`data-rs-${attribute}`);
+     const result=await request('reference',{method:'POST',body:file}),data=state(id);
+     set(data,`slots.${slot}.${key}`,result.asset);write(id,data);
+    }
     else if(upload.hasAttribute('data-rs-openpose')){const result=await request('openpose?filename='+encodeURIComponent(file.name),{method:'POST',body:file});const data=state(id);data.openpose=result;write(id,data);}
     else if(upload.hasAttribute('data-rs-metadata')){const result=await request('import-settings?filename='+encodeURIComponent(file.name),{method:'POST',body:file});const field=document.querySelector(`#rs_mc_preset_${id} textarea`);if(!field)throw Error('프리셋 가져오기 입력을 찾지 못했습니다.');field.value=JSON.stringify(result);updateInput(field);document.querySelector(`#rs_mc_import_${id}`)?.click();}
     status(id,'가져오기 완료');
