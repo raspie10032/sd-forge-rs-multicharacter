@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Local FastAPI adapters for the unchanged standalone 3D editor."""
+"""Local FastAPI adapters for the standalone 3D editor."""
 
 import json
 from pathlib import Path
@@ -166,6 +166,8 @@ def register_app(demo, app):
                 f'<script src="/rs_mc_forge/forge-assets/pose-adapter.js?v={__version__}"></script>'
                 '<script type="module"',
             )
+            html = html.replace('"editor.bundle.mjs"', f'"editor.bundle.mjs?v={__version__}"')
+            html = html.replace('"editor.css"', f'"editor.css?v={__version__}"')
             return HTMLResponse(html, headers={"Cache-Control": "no-store"})
         media = "text/javascript" if path.suffix == ".mjs" else None
         return FileResponse(path, media_type=media)

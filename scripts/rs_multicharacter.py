@@ -34,7 +34,16 @@ class Script(scripts.Script):
     def process(self, p, enabled, *values, **kwargs):
         if not enabled or getattr(p, "_rs_mc_detail_pass", False):
             return
+        from rs_forge_mc.pose import append_pose_actions, resolve_generation_scene
+
         config = from_ui(values)
+        try:
+            config, action_tags = resolve_generation_scene(
+                config, int(p.all_seeds[0]), p.width, p.height, api.library_directory()
+            )
+        except ValueError as error:
+            p._rs_mc_scene_error = str(error)
+            raise
         camera = config.features.get("camera", {})
         if camera.get("enabled"):
             from rs_forge_mc.shared.camera_control import RSCameraControl
@@ -49,6 +58,10 @@ class Script(scripts.Script):
 
             p.all_prompts = [to_comfyui(parse_naiv4(t)) for t in p.all_prompts]
             p.all_negative_prompts = [to_comfyui(parse_naiv4(t)) for t in p.all_negative_prompts]
+        if action_tags:
+            p.all_prompts = [append_pose_actions(text, action_tags) for text in p.all_prompts]
+            if isinstance(p.prompt, str):
+                p.prompt = append_pose_actions(p.prompt, action_tags)
         from rs_forge_mc.layout import resolve, native_prompt
         from rs_forge_mc.native_runtime import model_family
 
@@ -90,7 +103,9 @@ class Script(scripts.Script):
             attach(p)
             from rs_forge_mc.integration import install
 
-            config = from_ui(values)
+            if getattr(p, "_rs_mc_scene_error", None):
+                raise ValueError(p._rs_mc_scene_error)
+            config = getattr(p, "_rs_mc_config", None) or from_ui(values)
             config.validate_generation()
             if kwargs.get("x") is None:
                 raise ValueError("Forge Neo did not provide the current sampling latent.")
@@ -135,5 +150,6 @@ class Script(scripts.Script):
             api.LAST_AUDIT.clear()
             api.LAST_AUDIT.update(runtime.audit)
             logger.info("RS MultiCharacter audit: %s", runtime.audit)
-        for name in ("_rs_mc_runtime", "_rs_mc_restore", "_rs_mc_config", "_rs_mc_sampler_restore"):
+        for name in ("_rs_mc_runtime", "_rs_mc_restore", "_rs_mc_config", "_rs_mc_sampler_restore",
+                     "_rs_mc_scene_error"):
             p.__dict__.pop(name, None)

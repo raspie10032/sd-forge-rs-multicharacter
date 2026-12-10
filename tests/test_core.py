@@ -8,8 +8,9 @@ from rs_forge_mc.config import Character, Config, Settings, defaults, from_ui, t
 from rs_forge_mc.geometry import groups_for, membership, prediction_masks
 from rs_forge_mc.routing import route_cross, sdpa
 from rs_forge_mc.runtime import attention_ops, schedule_values
-from rs_forge_mc.shared.characters import CharacterPipe
+from rs_forge_mc.shared.characters import Character as PipeCharacter, CharacterPipe
 from rs_forge_mc.shared.layout import effective_centers
+from rs_forge_mc.shared.region_mask import RegionMask, prepare_mask
 
 
 def test_ui_and_preset_roundtrip():
@@ -88,6 +89,37 @@ def test_point_excludes_box_coverage():
     masks = membership(config.to_pipe().characters, 8, 8, "cpu")
     assert masks[1, :, 4:].all()
     assert not masks[0, :, 4:].any()
+
+
+def test_thin_and_small_masks_remain_in_attention_and_lora_regions():
+    cases = [
+        ([(slice(None), 15)], [(y, 1) for y in range(8)]),
+        ([(23, 31)], [(2, 3)]),
+        ([(slice(8), slice(8)), (23, 31)], [(0, 0)]),
+    ]
+    for painted, cells in cases:
+        pixels = torch.zeros((64, 64))
+        for y, x in painted:
+            pixels[y, x] = 1
+        region = prepare_mask(pixels, margin=0)
+        characters = (PipeCharacter("mask", region_mask=region, lora_name="mask-lora"),)
+        expected = torch.zeros((8, 8), dtype=torch.bool)
+        for y, x in cells:
+            expected[y, x] = True
+
+        attention = membership(characters, 8, 8, "cpu", latent_shape=(8, 8))
+        lora_regions = dict(prediction_masks(characters, 8, 8, "cpu"))
+        torch.testing.assert_close(attention[0], expected)
+        torch.testing.assert_close(lora_regions[("mask-lora", 1.0)], expected.float())
+
+
+def test_empty_mask_coverage_still_raises(monkeypatch):
+    region = prepare_mask(torch.ones((64, 64)), margin=0)
+    characters = (PipeCharacter("mask", region_mask=region),)
+    monkeypatch.setattr(RegionMask, "tensor", lambda self: torch.zeros((self.height, self.width)))
+
+    with pytest.raises(ValueError, match="character mask is empty"):
+        membership(characters, 8, 8, "cpu", latent_shape=(8, 8))
 
 
 def test_routing_matches_dense_reference_and_keeps_negative_native():

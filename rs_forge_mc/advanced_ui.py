@@ -100,6 +100,10 @@ def global_html(ident):
     html += select(
         "pose.mode", "자세 적용", [("masks_only", "실루엣 영역만"), ("auto", "학습된 모델별 자세 어댑터")]
     )
+    html += select("pose.anima_pose_model", "Anima 3D 포즈 모델", [
+        ("outline_7000", "Outline 7000"),
+        ("shaded_6200", "Shaded 6200"),
+    ])
     for k, label, value in [("strength", "강도", 1), ("start", "시작 비율", 0), ("end", "종료 비율", 1)]:
         html += field("pose." + k, label, value=value, attrs='min="0" max="1" step=".05"')
     html += '</div></details><details><summary>이미지 참조 방식</summary><div class="rs-mc-feature-grid">'

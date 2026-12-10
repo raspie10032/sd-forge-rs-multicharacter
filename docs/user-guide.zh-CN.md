@@ -37,7 +37,7 @@
 ### Windows 推荐：一个 BAT 完成安装与更新
 
 1. **完全退出 Forge Neo 及其启动终端。** 只关闭浏览器标签页并不会停止 Forge。
-2. 下载 **[Install-RS-MultiCharacter.bat](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a3/Install-RS-MultiCharacter.bat)**。通常不需要 Git 或管理员权限。
+2. 下载 **[Install-RS-MultiCharacter.bat](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a4/Install-RS-MultiCharacter.bat)**。通常不需要 Git 或管理员权限。
 3. 双击 BAT，粘贴 Forge 路径，或按 **Enter** 打开文件夹选择器。
 4. 选择**包含 `launch.py` 的 Forge Neo 目录**。选择便携版的外层目录时，安装器也会查找其中的 `webui`。不要选择模型目录或 ComfyUI。
 5. 安装器下载最新公开版本（**包括 Alpha**），验证 SHA-256 后安装。显示 **Installed** 后，用平时的启动器开启 Forge，再在浏览器按 **Ctrl+Shift+R**。BAT 不会自动启动 Forge。
@@ -189,6 +189,8 @@ DoRA、LoHa、LoKr、GLoRA、OFT、IA³ 等扩展格式取决于 Forge 加载器
 4. 使用姿势库及导入功能，读取保存姿势和受支持的 JSON、OpenPose/DWPose/Yu Zhu、BVH、ZIP。
 5. 点击底部固定的 **캐릭터 영역에 적용 / Apply to character regions**。只关闭编辑器不会应用。
 
+**场景预设**包含 800 个适合 1 至 3 人的 G/S 场景。选择人数及分级并载入，再点 **Apply to character regions**。每个人物可选择成人、青少年或儿童体型。点击**按此条件使用随机场景**后，Forge 会选择姿势和镜头。请从槽位 1 开始启用与人数一致的角色提示词。一次生成请求使用首个 Forge 种子选择场景，生成的 PNG 会保存实际场景及动作标签。个人场景目录可放在 `models/rs_pose3d/scene-presets.json`。
+
 姿势库位于 Forge 的 `models/rs_pose3d/`，编辑画布跟随 Forge 宽高比。**3D 영역 해제 · 위치/박스로 전환** 清除 3D 场景；手绘蒙版需在各槽位单独清除。
 
 默认 **실루엣 영역만** 仅将轮廓作为区域，不保证精确复现关节姿势。学习式姿势在下一节开启。编辑器环绕相机改变投影，与独立相机条件面板不同。
@@ -210,6 +212,8 @@ DoRA、LoHa、LoKr、GLoRA、OFT、IA³ 等扩展格式取决于 Forge 加载器
 Guidance、适配器强度、参考倍率、校正和缓存属于方法专用设置，首次请保持不变。SD IP-Adapter 及 FLUX/Krea/MOSS 参考路径已接入，但本次发布未用对应训练后检查点验证生成。
 
 **学习式姿势：**先应用 3D 场景，然后在 **3D 학습된 자세 유도 → 자세 적용** 选择 **학습된 모델별 자세 어댑터**（`auto`）。设置强度与起止比例，结束必须晚于开始。原版适配器支持 Anima、Krea 2 和 MOSS，需要匹配权重；Anima 适配器要求对应 2B 结构。
+
+**Anima 3D 포즈 모델**可选择有描边的 **Outline 7000** 或以阴影表现体积的 **Shaded 6200**。权重放在 `models/model_patches/`，也可在首次使用时下载。
 
 **参考图和学习式姿势不能同时使用。** 学习式姿势还要求完整分辨率，因此渐进起始倍率须为 `1`。仅应用轮廓场景不会自动启用学习式姿势。
 

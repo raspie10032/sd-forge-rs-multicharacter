@@ -142,5 +142,13 @@
     "folder": "model_patches",
     "subdir": "anima_pose",
     "sha256": "8e2c90505c4363f74ea2deef427dd3b3f8e91ec41c40ab1955f18040fc15b708"
+  },
+  "anima_pose_shaded": {
+    "repo": "toyxyz/Anima_ControlNet-LLLite",
+    "revision": "37f3a4b6574f1dce3dfe3b5440285a39b11b3d8d",
+    "file": "anima_3dpose_6200.safetensors",
+    "folder": "model_patches",
+    "subdir": "anima_pose",
+    "sha256": "97542346a658d23ca65368b568aa9aaf2486ccda8942612983aaffdc986cd495"
   }
 }

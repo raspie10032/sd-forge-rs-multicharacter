@@ -8,6 +8,7 @@ from PIL import Image
 import torch
 
 from .assets import asset_path
+from .features import learned_pose_enabled
 from .host import verified_asset, VAEView
 
 
@@ -56,8 +57,8 @@ def prepare(runtime, unet, p, width, height):
     refs = sources(runtime)
     if not refs:
         return
-    if runtime.config.features.get("pose", {}).get("mode", "masks_only") != "masks_only":
-        raise ValueError("Use references or learned pose, one at a time (same as the original).")
+    if learned_pose_enabled(runtime.config.features.get("pose", {})):
+        raise ValueError("Use references or learned pose one at a time in Forge.")
     vae = VAEView(p.sd_model.forge_objects.vae)
     if runtime.family == "Anima":
         settings = runtime.config.features.get("reference", {})

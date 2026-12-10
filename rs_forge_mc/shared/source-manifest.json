@@ -5,11 +5,11 @@
     "region_mask.py": "38ad202914272e1fab5c1e02ad64b304c46f8c8c43487c93f013d0b5b4873524",
     "character_builder.py": "8df835798e33c5dba73f880d539ebb522d439bd7d5f948cbe106d42963940118",
     "pipe_compat.py": "a0b7ae5c98e82cc8a6dabe07206e872246b0c3da212829be117df5214cceee89",
-    "layout.py": "5e065f3398b99edf41ae2e7561c86272e7c95292d30e2a51281aaf0b8800911a",
-    "pose3d.py": "890fd1cde9eb0b3470ff0222baa086103b329ef75b02be51ab0c668226092cc5",
-    "mhr.py": "f7dde006e83daa758a17eaee81f73e2a3c22c0c5700274ce39e162c97153adc0",
+    "layout.py": "e00fafede2f5d925d31085105efed1fafef308857fea794cdce3d060d1ca5618",
+    "pose3d.py": "4c02ab6de91325190c43ed75c3e4dd6dc425f9c813b2108419d88b16a05f9e62",
+    "mhr.py": "50df6990b2eedc4e68ecea405a6006bab18adfe6a3c844762eac4f2530ed3db6",
     "pose_import.py": "e03dc3c144394f408d5cf4138317311ee62faaf938ad850330cd1f5ab7866d82",
-    "pose_library.py": "e880142f9c0d97b5d659a310ac1d0191f5a60d4bf8ad332b084051df4ff64a25",
+    "pose_library.py": "2f8cc845c3991243a3fc0cb5b3c7acdc78494371c3eca5f13910a7c40df4711c",
     "nai_prompts.py": "a6109c88b529a271e0c43fc4b65f6a489693668806540192b45d6da320b8e9d3",
     "flux_engine.py": "e91b31d8f2db752adf07ec3a15a680b18ac8d77dd381245665e9674b76dda542",
     "adapter_formats.py": "d811f4c1353e39d981401e82311ce00941c9b9e8bf6e7fe94dc18f3a51c14675",
@@ -34,7 +34,7 @@
     "reference_spatial.py": "2a1bba52a4ea71bb76af2b94d2cb950bac7ec875c7d27e91f2875a1fb271a4e8",
     "krea_pose_backend.py": "4d94b1e659318f53a396745ef1aca9955acead9767372dbecad46d123d60281b",
     "sd_resampler.py": "f651b8bfee690c988b202522aa4849f32271228ba49da873858ae44f3df4be8a",
-    "prompt_syntax.py": "f43482c236d636255f2fdae930d67d16826d2dfe7945f68e0d7f8df20f16aaf3",
+    "prompt_syntax.py": "b8ea8719532719fb1c5aa05086d6d1130d72af75f420ac4687c9e780c7e05cd8",
     "camera_layout.py": "6c7b177809f9bc7acab4a3b3afdc7cdc310a3a5b04d1de206e2625e027a4ad7c",
     "interaction.py": "0de373d8dc45c01c693e004e3c13c291422f021391aa2ebe5d9bfbf7ceb01d5e",
     "pose_image.py": "735f73fb9390b1dd22b772882709d3cc1241bc8a372642e15dd62eaf6f83bac7",
@@ -50,7 +50,7 @@
     "anima_ref_frame.py": "b6998b780b431aa7f654489c2579f87bc27f8e4606a435a5f79b9d7311688776",
     "sdxl_engine.py": "a93b3e3fff073b30d2e01ac35132f0adb20da430e9931eba6b5a6b60927f00dd",
     "sd_reference.py": "d1fb2b4de97c611a4a5cf12442c290a5224e29c8c273c0874a089ff355794f62",
-    "reference_assets.json": "c7943f4d1457e95ce3e6ceb3f9af76368f3ca32788d12a73ed25be51a44e55f8",
+    "reference_assets.json": "4d48390b0c5c48fb3d2195f7c2159544ce29de621c444764046ce9e430ee1fa0",
     "detection_model_catalog.json": "56e205c0ba51c9fdac557b68de8c894ba18703a5a90254a8579f17e9fe552336",
     "adapter_delta.py": "9d9f478098634abafb560554a186ec8e11c0ff8b22cee1431305e57d046e8b1d",
     "detailer.py": "856b7fb08eb7f940f3442e57694c7db3bf2fe605fa483fe540ba3a2eecea9fbc",
@@ -70,20 +70,23 @@
     "anima_pose_control.py": "34098482ae44fadead162e39d8ea6288ecdf7f7e3fd2122597e29486cfbf331d",
     "pose_adapter.py": "173980aaad605e690264a9bd4e36b913ee5f36528eb6945481d60e6f6aeeb7c0",
     "app_catalog.py": "0c5384b2a6befd3ede88bbd81ef986f42fab8f2371c3ae9fd131633464bd7488",
-    "app_wildcards.py": "ae032c9ce6315cdf7cb9e2b2e6464f5057635fdf1c36a83b0f9e37701afb1d6d"
+    "app_wildcards.py": "ae032c9ce6315cdf7cb9e2b2e6464f5057635fdf1c36a83b0f9e37701afb1d6d",
+    "presets/pose3d/scene-presets.json": "b15be8f36de155050058a4e85da8ed58b17b695bf65efbaa1c0085e3191c1644"
   },
   "web_assets": {
     "web/pose3d/MHR-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "web/pose3d/MHR-NOTICE.txt": "207ead33c50fdd99a87598b9ac748eb83ad06c221f3389b13cd756dc0dfbd180",
     "web/pose3d/THREE-LICENSE.txt": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454",
-    "web/pose3d/editor.bundle.mjs": "c0c5dea2baba7dd5cd453a324085b9bfced2f7b276aa8969a5639abf61bb9863",
-    "web/pose3d/editor.css": "b54a3d9d49949165681ae9dfc0fcf0abdeb00f7a0b349e478b9a739d1ae9f8ce",
-    "web/pose3d/editor.mjs": "01349336b22fd53e97707cdcd62d2a7791dbef586c6ef95079d2a34d698ef6e2",
-    "web/pose3d/image_scene.mjs": "fcf093cd80b828958c15f9f5c9c83a6c586b5f9b22c2aff88e05dd0dfb17708f",
-    "web/pose3d/index.html": "c922a9b60c11cc93d426af978b62f03235abc0f7b689e976d504e397645bde0d",
+    "web/pose3d/editor.bundle.mjs": "29824da583a3622c18f349f25aba0e02b6832894ecc4b351144b106e65603c95",
+    "web/pose3d/editor.css": "eabc24c09f8c2869acfb5ed255675483cb73df3e06ae4b4d8ee152a5e31545c2",
+    "web/pose3d/editor.mjs": "22cf74a9b8601cf8368b2e7750abc82bdd77d5bbda8223c38b2c399f9e7200af",
+    "web/pose3d/image_scene.mjs": "c38e6fae6d95de6651b1f455d0fa78c47a8245fd286ef5ee42af3fccc19ac4c3",
+    "web/pose3d/index.html": "2a917e6fef51af4ad021ad9b360b1ae9a0d289b96664e437ce9bea4a4b1f41f5",
     "web/pose3d/mhr-body.json.gz": "cc07e6cd297e069781e3b4274aa6267752fc6ac9384fb0f62937da1a469cbf19",
-    "web/pose3d/mhr.mjs": "70ad46ee626305fb6f7a310a814e2bd7dcd875c7950d318014392c9a46e79e54",
-    "web/pose3d/model.mjs": "740c603fc6c9c80d9dc332b9a370e56fa97289bf8af895b303c78948db4ae5b0"
+    "web/pose3d/mhr.mjs": "341f777ccf375b0efe7631b194db0d30356515641a199861f08312360589939f",
+    "web/pose3d/model.mjs": "740c603fc6c9c80d9dc332b9a370e56fa97289bf8af895b303c78948db4ae5b0",
+    "web/pose3d/body-profiles.json": "28f064553256adf001e188c981788768f9ba1c1009df80853eb5620d7f980f87",
+    "web/pose3d/scene_wildcard.mjs": "3091ea0376dedbde313926ff4708bcc877beafa56b95ba13b1f2d3e803d95cc8"
   },
   "comfy_revision": "5cc4b870094c89090db54bd8d12649dcaf89f2ba",
   "upstream_reference_commit": "721d57ab98e80dc6854d4f49758bc9c456bb925c",
@@ -169,16 +172,40 @@
       "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
     },
     "rs_forge_mc/shared/web/pose3d/editor.bundle.mjs": {
-      "sha256": "089cbb17013b15227b5e45175324fe73932dba735c095fd50857ee9c65719623",
-      "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
+      "sha256": "318bf3274b0a212a21c96e5cec10cf3d184aadf50c048f8d1ba2f39318955c69",
+      "reason": "Rebuilt from the Forge-adapted standalone editor."
     },
     "rs_forge_mc/shared/web/pose3d/editor.mjs": {
-      "sha256": "05225352566526e1a385dd74fbf10299d9e6eda46207d40a55546193c65de634",
-      "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
+      "sha256": "4cdb43b475b0a5b1ce5b8e1e1d3f39d9f1db4367b5d8025bf266a669f79d120e",
+      "reason": "Ports scene and body controls and adapts host messaging to Forge."
     },
     "rs_forge_mc/routing.py": {
       "sha256": "6840b17c2ffa275fcce5d4524fb6927cf5cef3c4dfb214978f8e92bf542e7e81",
       "reason": "Forge host imports and native runtime hooks; editor image-estimation transport; formatting where applicable. Upstream source digest is retained above."
+    },
+    "rs_forge_mc/shared/layout.py": {
+      "sha256": "2eb884fb4c5180bd6efa19a8b6d2c11fbfa26832a9d7e2a1e8bb0987c97662c8",
+      "reason": "Ports the thin-mask fallback into the Forge layout helper."
+    },
+    "rs_forge_mc/shared/pose_library.py": {
+      "sha256": "8f1a93bdfdd5ae3305c99533777546a246405d1535cc73dcc9aba00bcb4b6b1f",
+      "reason": "Ports the scene catalogue and cache with Forge local model-directory handling."
+    },
+    "rs_forge_mc/shared/prompt_syntax.py": {
+      "sha256": "8b0b8a7fcd698545993439cfc05add5121e60b4f95d1faad95d37530a966c826",
+      "reason": "Ports the tag iterator used for deduplicating action tags."
+    },
+    "rs_forge_mc/shared/reference_assets.json": {
+      "sha256": "ef0418a0e03e074302ec3d54ef0c16d698ccd00fd16e7c93adbd0905c65b171a",
+      "reason": "Adds the Shaded 6200 model to the Forge asset catalogue."
+    },
+    "rs_forge_mc/shared/web/pose3d/editor.css": {
+      "sha256": "a9369f74078b73eb299a790125aadc961ce4301022da614bd8ce4d591bc5e9db",
+      "reason": "Adds scene controls for the standalone Forge editor."
+    },
+    "rs_forge_mc/shared/web/pose3d/index.html": {
+      "sha256": "63c25434478d8c0b9bb911f04723afe4d23019a6321097fe8466b8f7afe106d5",
+      "reason": "Adds scene filters and body types to the standalone Forge editor."
     }
   },
   "additional_sources": {
@@ -193,7 +220,7 @@
     "rs_forge_mc/vendor_sam3d/model/prompt.py": "272ed871327c2d834b5a8ea98a851e055a27549994d8b007be716c577e50794e",
     "rs_forge_mc/vendor_sam3d/model/transformer.py": "4f5a3cb409e680e14ad1cbc5fcbac05891ee5f23abbba1dd3fb8e78994d98003",
     "rs_forge_mc/vendor_sam3d/utils.py": "5a8e284bf47b925d7649853d0ba9bb68a363f8bf76340759f77700102dfe4133",
-    "rs_forge_mc/anima_lllite.py": "e018e54f22bf2c8fd0d7987b696806f7c3c04702403f6b5e98b3c0052fe93bd2",
+    "rs_forge_mc/anima_lllite.py": "d4c5912d7b888d694840b0e6451c16c5216c7d29482472946c453c452d117f76",
     "rs_forge_mc/sam_support.py": "beb557ae5608ae337649f7623e284fc7a9ea51f66b4de641a273866ae8d7266f"
   },
   "adaptation_notes": "shared engine arithmetic is retained; selected imports, Forge Krea positive image context, inference host and editor transport are adapted explicitly. additional_sources derive from local ComfyUI comfy/ldm/sam3d_body and comfy/ldm/anima/lllite.py.",
@@ -233,6 +260,28 @@
     "rs_forge_mc/vendor_sam3d/utils.py": {
       "source": "ComfyUI/comfy/ldm/sam3d_body/utils.py",
       "original_sha256": "286f89eeeae4e4a042c43b8d65ab506a0aa0ba2a584db9a668efa6f2b86e7945"
+    }
+  },
+  "source_updates": {
+    "v1.1.29": {
+      "commit": "f3d0fbf86b3ac096ab58ee70a82d65c93e3a6f75",
+      "files": [
+        "layout.py",
+        "mhr.py",
+        "pose3d.py",
+        "pose_library.py",
+        "presets/pose3d/scene-presets.json",
+        "prompt_syntax.py",
+        "reference_assets.json",
+        "web/pose3d/body-profiles.json",
+        "web/pose3d/editor.bundle.mjs",
+        "web/pose3d/editor.css",
+        "web/pose3d/editor.mjs",
+        "web/pose3d/image_scene.mjs",
+        "web/pose3d/index.html",
+        "web/pose3d/mhr.mjs",
+        "web/pose3d/scene_wildcard.mjs"
+      ]
     }
   }
 }

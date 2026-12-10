@@ -37,7 +37,7 @@ Forge Neo가 없다면 먼저 [Forge Neo 공식 설치 안내](https://github.co
 ### Windows 권장: BAT 하나로 설치·업데이트
 
 1. **Forge Neo와 실행 터미널을 완전히 종료**합니다. 브라우저 탭만 닫으면 Forge는 계속 실행 중입니다.
-2. **[Install-RS-MultiCharacter.bat 다운로드](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a3/Install-RS-MultiCharacter.bat)**를 저장합니다. Git 설치나 관리자 권한은 일반적으로 필요하지 않습니다.
+2. **[Install-RS-MultiCharacter.bat 다운로드](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a4/Install-RS-MultiCharacter.bat)**를 저장합니다. Git 설치나 관리자 권한은 일반적으로 필요하지 않습니다.
 3. BAT를 더블클릭합니다. Forge 경로를 붙여넣거나 **Enter**를 눌러 폴더 선택창을 엽니다.
 4. **`launch.py`가 있는 Forge Neo 폴더**를 지정합니다. 포터블은 바깥 폴더를 선택해도 안쪽 `webui`를 찾습니다. 모델 폴더나 ComfyUI 폴더를 선택하지 마세요.
 5. 최신 공개 릴리스(**알파 포함**) 다운로드·SHA-256 확인·설치가 끝나면 **Installed**가 표시됩니다. 평소 쓰는 실행기로 Forge를 켜고 브라우저에서 **Ctrl+Shift+R**을 누릅니다. BAT가 Forge를 자동 실행하지는 않습니다.
@@ -189,6 +189,8 @@ DoRA·LoHa·LoKr·GLoRA·OFT·IA³ 같은 확장 형식은 Forge 로더와 대�
 4. 라이브러리·가져오기 기능으로 저장한 포즈와 지원 JSON, OpenPose/DWPose/Yu Zhu, BVH, ZIP 데이터를 사용합니다.
 5. 하단 고정 **캐릭터 영역에 적용 / Apply to character regions**를 누릅니다. 편집기를 닫기만 하면 적용되지 않습니다.
 
+**장면 프리셋**에는 1~3인용 G/S 장면 800개가 있습니다. 인원수와 등급을 고르고 장면을 불러온 뒤 **캐릭터 영역에 적용**을 누릅니다. 각 인물의 체형은 성인·청소년·아동 중에서 고를 수 있습니다. **이 조건으로 랜덤 장면 사용**을 누르면 Forge가 포즈와 카메라를 선택합니다. 선택한 인원수만큼 1번부터 캐릭터 프롬프트를 켭니다. 한 번의 생성 요청에서 첫 Forge 시드로 장면을 정하고, 생성 PNG에 선택된 장면과 동작 태그를 저장합니다. 개인 장면 카탈로그는 `models/rs_pose3d/scene-presets.json`에 둡니다.
+
 라이브러리는 Forge `models/rs_pose3d/`에 보관됩니다. 편집 캔버스는 Forge 화면 비율을 따릅니다. **3D 영역 해제 · 위치/박스로 전환**은 3D 장면을 지웁니다. 슬롯에 직접 그린 마스크가 남아 있다면 별도로 해제하세요.
 
 기본 **실루엣 영역만**은 실루엣을 영역으로 쓰는 방식으로, 관절 자세를 정확히 재현하는 기능은 아닙니다. 학습된 자세 유도는 다음 절에서 켭니다. 편집기의 카메라 회전은 투영을 바꾸며, 별도 카메라 조건 패널과 다릅니다.
@@ -210,6 +212,8 @@ DoRA·LoHa·LoKr·GLoRA·OFT·IA³ 같은 확장 형식은 Forge 로더와 대�
 참조 Guidance·어댑터 강도·참조 배율·보정·캐시는 방식별 설정입니다. 처음에는 유지하세요. SD IP-Adapter와 FLUX·Krea·MOSS 참조 경로도 있지만, 이번 릴리스에서 해당 실제 체크포인트로 생성 검증하지 않았습니다.
 
 **학습된 자세:** 3D 장면을 적용한 뒤 **3D 학습된 자세 유도 → 자세 적용 → 학습된 모델별 자세 어댑터**(`auto`)를 선택합니다. 강도와 시작·종료 비율을 정하고 종료는 시작보다 뒤로 둡니다. 원본의 지원 어댑터 계열은 Anima·Krea 2·MOSS이며 맞는 가중치가 필요합니다. Anima 어댑터는 대응하는 2B 구조가 필요합니다.
+
+**Anima 3D 포즈 모델**에서 외곽선이 있는 **Outline 7000** 또는 외곽선 없이 음영으로 표현하는 **Shaded 6200**을 선택합니다. 가중치는 `models/model_patches/`에서 확인하고, 처음 사용할 때 다운로드할 수 있습니다.
 
 **이미지 참조와 학습된 자세는 한 번에 하나만 사용합니다.** 학습된 자세는 전체 해상도도 필요하므로 점진 해상도 시작 배율을 `1`로 둡니다. 실루엣 장면만 적용했다고 학습된 자세가 켜지는 것은 아닙니다.
 

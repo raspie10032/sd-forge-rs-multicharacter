@@ -37,7 +37,7 @@ Forge Neo がない場合は、先に [Forge Neo 公式のインストール手�
 ### Windows 推奨：BAT 1個でインストール・更新
 
 1. **Forge Neo と起動用ターミナルを完全に終了**します。ブラウザーのタブを閉じるだけでは Forge は動いたままです。
-2. **[Install-RS-MultiCharacter.bat をダウンロード](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a3/Install-RS-MultiCharacter.bat)**します。通常、Git や管理者権限は不要です。
+2. **[Install-RS-MultiCharacter.bat をダウンロード](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a4/Install-RS-MultiCharacter.bat)**します。通常、Git や管理者権限は不要です。
 3. BAT をダブルクリックし、Forge のパスを貼り付けるか、**Enter** でフォルダー選択画面を開きます。
 4. **`launch.py` がある Forge Neo フォルダー**を選びます。ポータブル版の親フォルダーを選ぶと、内部の `webui` を探します。モデルフォルダーや ComfyUI は選ばないでください。
 5. 最新の公開リリース（**アルファ版を含む**）を取得し、SHA-256 を確認して導入します。**Installed** が表示されたら、普段のランチャーで Forge を起動し、ブラウザーで **Ctrl+Shift+R** を押します。BAT は Forge を自動起動しません。
@@ -189,6 +189,8 @@ DoRA、LoHa、LoKr、GLoRA、OFT、IA³ などの拡張形式は Forge ローダ
 4. ライブラリ・読み込みから、保存済みポーズや対応する JSON、OpenPose/DWPose/Yu Zhu、BVH、ZIP を使用します。
 5. 固定フッターの **캐릭터 영역에 적용 / Apply to character regions** を押します。閉じるだけでは適用されません。
 
+**シーンプリセット**には1〜3人用のG/Sシーンが800件あります。人数とレーティングを選んで読み込み、**Apply to character regions** を押します。各人物の体型は成人・10代・子供から選べます。**この条件でランダムシーンを使う**を押すと、Forgeがポーズとカメラを選びます。人数分のプロンプトをスロット1から有効にしてください。1回の生成リクエスト内では最初のForgeシードでシーンを決め、生成PNGには選ばれたシーンと動作タグが保存されます。個人のカタログは `models/rs_pose3d/scene-presets.json` に置けます。
+
 ライブラリは Forge の `models/rs_pose3d/` に保存されます。キャンバスは Forge の縦横比に従います。**3D 영역 해제 · 위치/박스로 전환** は3Dシーンを解除します。描画したカスタムマスクはスロット側で別途解除します。
 
 既定の **실루엣 영역만** はシルエットを領域として使い、関節姿勢の正確な再現を保証しません。学習済みポーズは次の節で有効にします。エディターの周回カメラは投影を変え、専用カメラ条件パネルとは別です。
@@ -210,6 +212,8 @@ DoRA、LoHa、LoKr、GLoRA、OFT、IA³ などの拡張形式は Forge ローダ
 Guidance、アダプター強度、参照倍率、補正、キャッシュは方式別の設定です。最初は変更せず使ってください。SD IP-Adapter と FLUX/Krea/MOSS の参照経路もありますが、このリリースでは該当する学習済みチェックポイントでの生成は未検証です。
 
 **学習済みポーズ:** 3Dシーンを適用し、**3D 학습된 자세 유도 → 자세 적용 → 학습된 모델별 자세 어댑터**（`auto`）を選びます。強度と開始・終了比率を設定し、終了を開始より後にします。元実装の対応系列は Anima、Krea 2、MOSS で、それぞれ対応重みが必要です。Anima アダプターは対応する2B構造を必要とします。
+
+**Anima 3D 포즈 모델**では輪郭線付きの **Outline 7000**、輪郭線を使わず陰影で表す **Shaded 6200** を選べます。重みは `models/model_patches/` に置くか、初回にダウンロードできます。
 
 **画像参照と学習済みポーズは同時に使えません。** 学習済みポーズは全解像度が必要なので、段階的解像度の開始倍率は `1` にします。シルエットを適用するだけでは学習済みポーズは有効になりません。
 

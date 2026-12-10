@@ -11,6 +11,12 @@ import numpy as np
 from .config import number
 from .shared.region_mask import RegionMask
 
+ANIMA_POSE_ADAPTERS = {"outline_7000": "anima_pose", "shaded_6200": "anima_pose_shaded"}
+
+
+def learned_pose_enabled(settings):
+    return settings.get("mode", "masks_only") == "auto" and settings.get("strength", 1) != 0
+
 
 def mask_from_record(data):
     if not isinstance(data, dict) or set(data) != {"width", "height", "bits"}:
@@ -139,10 +145,12 @@ def validate_features(data):
     if pose:
         if (
             not isinstance(pose, dict)
-            or set(pose) - {"mode", "strength", "start", "end"}
+            or set(pose) - {"mode", "strength", "start", "end", "anima_pose_model"}
             or pose.get("mode", "masks_only") not in ("auto", "masks_only")
         ):
             raise ValueError("Invalid 3D pose controls.")
+        if pose.get("anima_pose_model", "outline_7000") not in tuple(ANIMA_POSE_ADAPTERS):
+            raise ValueError("Unknown Anima pose adapter.")
         number(pose.get("strength", 1.0), 0, 2, "Pose strength")
         start = number(pose.get("start", 0.0), 0, 1, "Pose start")
         end = number(pose.get("end", 1.0), 0, 1, "Pose end")

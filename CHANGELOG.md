@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0a4 — 2026-12-10
+
+- Add 800 editable G/S pose and camera scenes for one to three people, with seed-based selection and support for personal scene catalogues.
+- Add adult, teen and child body profiles per person. Save the selected scene and its action tags with the generation.
+- Add Anima 2B Outline 7000 and Shaded 6200 pose guides. Load the LLLite checkpoint weights before running the adapter.
+- Keep thin, nonempty character regions when downsampling removes all cells above 50% coverage.
+
 ## 0.2.0a3 — 2026-12-10
 
 - Fix Anima character LoRA registration on Forge Neo releases whose diffusion model has no `dtype` attribute. Compute the LoRA deltas using the layer output dtype.

@@ -127,6 +127,11 @@ class Config:
             from .shared.pose3d import read_scene
 
             read_scene(self.pose3d_json)
+            scene = json.loads(self.pose3d_json)
+            if "scene_wildcard" in scene:
+                from .shared.pose_library import parse_scene_wildcard
+
+                parse_scene_wildcard(scene["scene_wildcard"])
 
     def __hash__(self):
         return hash(self.to_json())

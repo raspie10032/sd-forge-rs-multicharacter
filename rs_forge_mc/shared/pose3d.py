@@ -4,7 +4,9 @@
 Scene geometry mirrors web/pose3d/model.mjs; no inference or ControlNet weights.
 """
 import json
+import re
 import math
+from itertools import islice
 
 import numpy as np
 
@@ -51,6 +53,18 @@ def vector(value, low, high, label):
     return [number(v, low, high, label) for v in value]
 
 
+def read_action_tags(tags):
+    if not isinstance(tags, list) or len(tags) > 12:
+        raise ValueError('Use up to 12 plain pose action tags. / 포즈 동작 태그는 12개까지 입력할 수 있습니다.')
+    cleaned = {}
+    for tag in tags:
+        if not isinstance(tag, str) or len(tag) > 96 or not re.fullmatch(r"[\w '’-]+", tag.strip()) or not any(ch.isalnum() for ch in tag):
+            raise ValueError('Use plain words in pose action tags. / 동작 태그에 쉼표로 구분한 일반 단어를 입력해 주세요.')
+        tag = ' '.join(tag.replace('_', ' ').split())
+        cleaned.setdefault(tag.casefold(), tag)
+    return list(cleaned.values())
+
+
 def read_scene(raw):
     if isinstance(raw, str):
         if len(raw) > 100_000:
@@ -77,7 +91,7 @@ def read_scene(raw):
         raise ValueError('Camera needs a distinct target and a nonvertical view. / 카메라를 대상에서 떨어뜨리고 수직 시점을 살짝 기울여 주세요.')
     joint_names = JOINTS
     if raw['version'] == 2:
-        from .mhr import asset
+        from .mhr import asset, body_profiles
         joint_names = asset()['controls']
         if type(raw.get('outline', True)) is not bool:
             raise ValueError('Outline must be true or false.')
@@ -94,6 +108,12 @@ def read_scene(raw):
                           scale=number(p.get('scale'), .4, 1.8, 'Body height'),
                           bulk=number(p.get('bulk'), .5, 1.8, 'Body width'),
                           joints={k: vector(v, -180, 180, k) for k, v in rotations.items()}))
+        if raw['version'] == 2:
+            body_type = p.get('body_type', 'adult')
+            if not isinstance(body_type, str) or body_type not in ('adult', *body_profiles()):
+                raise ValueError('Unknown body type. / 지원하지 않는 체형입니다.')
+            if body_type != 'adult':
+                clean[-1]['body_type'] = body_type
         if 'source_frame' in p:
             planes = p['source_frame']
             if raw['version'] != 2 or not isinstance(planes, list) or len(planes) != 5:
@@ -110,6 +130,8 @@ def read_scene(raw):
                   camera=camera, people=sorted(clean, key=lambda p: p['id']))
     if raw['version'] == 2:
         result['outline'] = raw.get('outline', True)
+    if 'action_tags' in raw and (tags := read_action_tags(raw['action_tags'])):
+        result['action_tags'] = tags
     return result
 
 

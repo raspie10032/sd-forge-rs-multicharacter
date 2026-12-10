@@ -19,10 +19,26 @@
     <div class="row"><button id="rotate" data-i18n="rotate">Rotate joint</button><button id="move" data-i18n="move">Move person</button></div>
     <label><span data-i18n="gizmoSize">Ring size</span><input id="gizmo-size" type="range" min="0.25" max="1.5" step="0.05" value="1"><output id="gizmo-size-value">1.00×</output></label>
     <div id="angles"></div>
+    <label><span data-i18n="bodyType">Body type</span><select id="body-type"><option value="adult" data-i18n="bodyAdult">Adult</option><option value="teen" data-i18n="bodyTeen">Teen</option><option value="child" data-i18n="bodyChild">Child</option></select></label>
     <label><span data-i18n="height">Height</span><input id="scale" type="range" min="0.4" max="1.8" step="0.02"><output id="scale-value"></output></label>
     <label><span data-i18n="width">Body width</span><input id="bulk" type="range" min="0.5" max="1.8" step="0.02"><output id="bulk-value"></output></label>
     <label><span data-i18n="preset">Pose</span><select id="preset"><option value="standing">Standing</option><option value="wave">Wave</option><option value="seated">Seated</option><option value="reach">Reach forward</option></select><button id="pose" data-i18n="setPose">Set pose</button></label>
     <button id="reset-person" data-i18n="resetPerson">Reset selected person</button>
+    <section id="scene-presets" hidden>
+      <hr>
+      <strong data-i18n="scenePresets">Scene presets</strong>
+      <div class="row">
+        <label><span data-i18n="scenePeople">People</span><select id="scene-people"><option>1</option><option selected>2</option><option>3</option></select></label>
+        <label><span data-i18n="sceneRating">Rating</span><select id="scene-rating"><option>G</option><option>S</option><option value="Q" data-i18n="sceneRatingQ">Q (personal)</option><option value="E" data-i18n="sceneRatingE">E (personal)</option><option value="all" data-i18n="allRatings">All</option></select></label>
+      </div>
+      <label><select id="scene-preset" data-i18n-aria="scenePresets" aria-label="Scene presets"></select></label>
+      <button id="scene-preset-apply" data-i18n="loadPreset">Load preset</button>
+      <div id="scene-body-types"></div>
+      <button id="scene-wildcard" data-i18n="useSceneWildcard">Use these random scene filters</button>
+      <p id="scene-mode" role="status" hidden></p>
+    </section>
+    <label><span data-i18n="actionTags">Action tags for global prompt</span><input id="action-tags" type="text" maxlength="1174" aria-describedby="action-tags-hint"></label>
+    <p id="action-tags-hint" data-i18n="actionTagsHint">Use commas to separate tags. Leave empty to skip.</p>
     <hr>
     <strong data-i18n="library">Local pose library</strong>
     <label><span data-i18n="poseName">Pose name</span><input id="pose-name" type="text" maxlength="160" aria-label="Pose name"></label>

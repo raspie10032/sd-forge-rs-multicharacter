@@ -3,22 +3,21 @@
 
 from contextlib import contextmanager
 import torch
+from .features import ANIMA_POSE_ADAPTERS, learned_pose_enabled
 from .host import verified_asset, load_torch_file, common_upscale, VAEView
 
 
 def prepare(runtime, unet, p, width, height):
     settings = runtime.config.features.get("pose", {})
-    if settings.get("mode", "masks_only") == "masks_only" or settings.get("strength", 1) == 0:
+    if not learned_pose_enabled(settings):
         return
     if not runtime.config.pose3d_json:
         raise ValueError("Learned pose needs a 3D scene.")
     if runtime.config.features.get("progressive", {}).get("start_scale", 1) < 1:
         raise ValueError("Learned pose requires full resolution, as in the original.")
     from .shared.pose3d import read_scene
-    from .shared.pose_control_maps import control_maps
 
     scene = {**read_scene(runtime.config.pose3d_json), "width": width, "height": height}
-    color, depth, skeleton = control_maps(scene)
 
     def image(a):
         return torch.from_numpy(a.copy()).float()[None] / 255.0
@@ -34,7 +33,10 @@ def prepare(runtime, unet, p, width, height):
     if runtime.family == "Anima":
         from .anima_lllite import AnimaLLLite
 
-        path = verified_asset("anima_pose")
+        from .shared.pose3d import render_pose_condition
+
+        variant = settings.get("anima_pose_model", "outline_7000")
+        path = verified_asset(ANIMA_POSE_ADAPTERS[variant])
         weights = load_torch_file(path)
         from safetensors import safe_open
 
@@ -46,12 +48,16 @@ def prepare(runtime, unet, p, width, height):
             or adapter.model_dim != dm.blocks[0].self_attn.q_proj.in_features
         ):
             raise ValueError("The learned Anima pose weights require the matching 2B architecture.")
-        plan.update(model=adapter, pixels=image(skeleton), cache={})
+        if variant == "shaded_6200":
+            scene["outline"] = False
+        plan.update(model=adapter, pixels=image(render_pose_condition(scene)), cache={}, adapter=path.name)
         unet.add_extra_torch_module_during_sampling(adapter, cast_to_unet_dtype=False)
     elif runtime.family in ("Krea2", "MOSS"):
         from backend.patcher.lora import load_lora, model_lora_keys_unet
         from .adapter_delta import WeightDeltaPlan
+        from .shared.pose_control_maps import control_maps
 
+        color, depth, skeleton = control_maps(scene)
         weights = load_torch_file(verified_asset("krea_pose" if runtime.family == "Krea2" else "moss_pose"))
         if runtime.family == "MOSS":
             plan["embedder"] = {k: weights.pop(k) for k in ("video_embedder.weight", "video_embedder.bias")}
@@ -89,7 +95,7 @@ def prepare(runtime, unet, p, width, height):
         raise ValueError("The original learned 3D pose adapters support Anima, Krea2 and MOSS.")
     runtime.pose_runtime = plan
     runtime.audit["learned_pose"] = {
-        k: v for k, v in plan.items() if k in ("family", "strength", "start_sigma", "end_sigma")
+        k: v for k, v in plan.items() if k in ("family", "strength", "start_sigma", "end_sigma", "adapter")
     }
 
 

@@ -235,3 +235,25 @@ def parse_naiv4(text):
             tags.append((content, weight))
 
     return tags
+
+
+def iter_prompt_tags(text, syntax):
+    """Yield individual tags even inside a weighted comma group."""
+    if syntax == "NovelAI":
+        yield from parse_naiv4(text)
+        return
+
+    for part in _split_top_level(_guard_artist(text)):
+        segment = part.strip()
+        if segment.startswith("(") and _matches_outer_paren(segment):
+            token, body = _trailing_weight(segment[1:-1])
+            weight = _strict_float(token) if token is not None else None
+            if token is None or weight is not None:
+                if weight is None or not _WEIGHT_MIN <= weight <= _WEIGHT_MAX:
+                    weight = _DEFAULT_WEIGHT
+                for tag, child_weight in iter_prompt_tags(body, syntax):
+                    yield tag, weight * child_weight
+                continue
+        resolved = _eval_comfy_segment(segment)
+        if resolved is not None:
+            yield resolved

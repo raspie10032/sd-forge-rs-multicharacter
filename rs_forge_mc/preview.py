@@ -3,6 +3,7 @@
 
 from dataclasses import replace
 from functools import lru_cache
+import json
 
 from .geometry import membership
 from .shared.layout import effective_centers
@@ -86,6 +87,13 @@ def preview(config, ident="t2i", width=1024, height=1024):
             return 1024
 
     width, height = dimension(width), dimension(height)
+    if config.pose3d_json and json.loads(config.pose3d_json).get("scene_wildcard"):
+        return (
+            f'<div class="rs-mc-preview" data-rs-target="{ident}" data-region-mode="pose">'
+            '<div class="rs-mc-preview-heading"><strong>적용 영역: 랜덤 3D 장면</strong>'
+            f'<span>{width} × {height}</span></div>'
+            '<p>생성할 때 시드로 장면과 캐릭터 영역을 선택합니다.</p></div>'
+        )
     # Prompt text and LoRA selection cannot invalidate a geometry preview or
     # defeat its cache. Empty, enabled slots are shown so users can place them.
     geometry = replace(

@@ -211,7 +211,7 @@ def build(script, is_img2img):
             clear_scene.click(lambda: "", outputs=scene)
             controls.append(scene)
             gr.Markdown(
-                "기존 편집기의 관절·손가락·카메라·포즈 라이브러리를 사용합니다. Apply를 누르면 같은 번호의 캐릭터에 실루엣 영역을 적용합니다. 자세 어댑터와 이미지→3D 추정은 기능 설정에서 선택합니다. 모델에 맞는 가중치를 사용합니다."
+                "장면 프리셋을 불러와 편집한 뒤 적용하면 같은 번호의 캐릭터에 실루엣 영역을 씁니다. 랜덤 장면은 설정한 인원수만큼 캐릭터 프롬프트를 켜세요. 첫 이미지 시드로 장면을 골라 한 생성 요청에 적용합니다."
             )
         mode = gr.Radio(["normal", "precision"], value="precision", label="LoRA application mode / 적용 방식")
         gr.Markdown(

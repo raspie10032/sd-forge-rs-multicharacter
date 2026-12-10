@@ -244,6 +244,8 @@ class AnimaLLLite(nn.Module):
             self.module_names.add(name)
             self.block_count = max(self.block_count, int(match.group(1)) + 1)
 
+        self.load_state_dict(state_dict, strict=True, assign=True)
+
     def encode_conditioning(self, image):
         return self.lllite_conditioning1(image)
 

@@ -107,3 +107,75 @@ def test_moss_native_layout_is_selected_and_uses_literal_text_boxes():
         native_prompt(
             replace(config, characters=(Character(prompt="a red sign"),), features={}), "cafe", 768, 512
         )
+
+
+
+def test_seeded_scene_freezes_for_sampling_and_metadata(tmp_path):
+    from rs_forge_mc.pose import append_pose_actions, resolve_generation_scene
+    from rs_forge_mc.shared.mhr import default_scene
+
+    scene = dict(default_scene(), scene_wildcard="__pose/2/S/child,teen__")
+    original = Config((Character(prompt="1girl"), Character(prompt="1boy")), pose3d_json=json.dumps(scene))
+    assert from_ui(to_ui(original)).pose3d_json == original.pose3d_json
+
+    resolved, tags = resolve_generation_scene(original, 148, 512, 320, tmp_path)
+    assert resolve_generation_scene(original, 148, 512, 320, tmp_path) == (resolved, tags)
+    assert resolve_generation_scene(original, 149, 512, 320, tmp_path)[0] != resolved
+    selected = json.loads(resolved.pose3d_json)
+    assert "scene_wildcard" not in selected
+    assert (selected["width"], selected["height"]) == (512, 320)
+    assert [p["body_type"] for p in selected["people"]] == ["child", "teen"]
+    assert all(c.region_mask is not None for c in resolved.to_pipe().characters)
+    assert Config.from_json(resolved.to_json()) == resolved
+    assert tags == selected.get("action_tags", ())
+    assert append_pose_actions("masterpiece, looking_at_viewer", ["Looking at viewer", "standing"]) == (
+        "masterpiece, looking_at_viewer, standing"
+    )
+
+    count_mismatch = replace(original, characters=(Character(prompt="1girl"),))
+    with pytest.raises(ValueError, match="2 active character prompts"):
+        resolve_generation_scene(count_mismatch, 148, 512, 320, tmp_path)
+
+
+def test_personal_scene_catalogue_reloads_and_keeps_local_presets(tmp_path):
+    from rs_forge_mc.shared.mhr import default_scene
+    from rs_forge_mc.shared.pose_library import BUNDLED_SCENES, read_library, shuffled_scenes
+
+    def store(rating):
+        scene = default_scene()
+        scene["people"] = scene["people"][:1]
+        raw = dict(id="test-local", name="Local pose", rating=rating, scene=scene)
+        (tmp_path / "scene-presets.json").write_text(json.dumps({
+            "schema": "rs.pose-scene-library.v1", "scenes": [raw],
+        }), encoding="utf-8")
+
+    store("Q")
+    assert len(read_library([tmp_path])["scenes"]) == 801
+    assert shuffled_scenes("__pose/1/Q__", 148, [tmp_path, BUNDLED_SCENES])[0]["id"] == "test-local"
+    store("E")
+    assert shuffled_scenes("__pose/1/E__", 148, [tmp_path, BUNDLED_SCENES])[0]["rating"] == "E"
+    with pytest.raises(ValueError, match="No local scenes"):
+        shuffled_scenes("__pose/1/Q__", 148, [tmp_path, BUNDLED_SCENES])
+
+
+def test_anima_lllite_loads_checkpoint_weights():
+    import torch
+
+    from rs_forge_mc.anima_lllite import AnimaLLLite, AnimaLLLiteConditioning, AnimaLLLiteModule
+
+    conditioning = AnimaLLLiteConditioning(3, 8, 8, 0, (), operations=torch.nn)
+    layer = AnimaLLLiteModule(8, 8, 4, operations=torch.nn)
+    weights = {
+        f"{prefix}.{name}": torch.full_like(value, .125)
+        for prefix, module in (
+            ("lllite_conditioning1", conditioning),
+            ("lllite_dit_blocks_0_self_attn_q_proj", layer),
+        )
+        for name, value in module.state_dict().items()
+    }
+    adapter = AnimaLLLite(weights, {}, operations=torch.nn)
+    assert all(torch.equal(value, weights[name]) for name, value in adapter.state_dict().items())
+    guide = adapter.encode_conditioning(torch.zeros(1, 3, 32, 32))
+    result = adapter.apply(torch.zeros(1, 4, 8), guide, 0, "self_attn_q_proj", .75)
+    assert result.isfinite().all()
+    assert torch.count_nonzero(result) == result.numel()

@@ -14,9 +14,10 @@ Audited 2026-11-07 against the installed original. Forge **0.2.0a1** ports the r
 | Body-part masks and emphasis | Included | OpenPose / 3D semantic parts, actual Anima execution |
 | 3D joints / fingers / mannequin / silhouettes | Included | Original editor and Forge adapter |
 | Pose library / JSON / OpenPose / DWPose / Yu Zhu / BVH / ZIP | Included | Original library/import implementations |
+| 800 G/S 3D scene presets, body profiles and random scenes | Included in 0.2.0a4 | Numbered silhouettes, 1–3 people, per-person body type, personal catalogues and resolved-scene metadata |
 | Interaction presets / custom separation schedule | Included | Original interaction.py; actual Anima execution |
 | Dedicated camera conditions / coordinate synchronization | Included | Independent of editor orbit; original camera_control.py |
-| Learned pose adapters | Included | Anima actual execution; native family paths retained where Forge has the architecture |
+| Learned pose adapters | Included | Anima 2B Outline 7000 and Shaded 6200 checked with trained weights; native family paths retained where Forge has the architecture |
 | Anima references: frame / asymmetric v2 / Role K/V / legacy | Included | All four executed with actual Anima weights; original mutual exclusions retained |
 | SD IP-Adapter / native FLUX, Krea, MOSS references | Included | Native integrations; trained-checkpoint generation not validated here |
 | Image → 3D | Included | SAM 3D Body; actual single-person inference and editor import |

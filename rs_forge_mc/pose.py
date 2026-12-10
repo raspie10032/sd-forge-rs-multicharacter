@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Same scene -> numbered mask -> BuildPipe path as the ComfyUI extension."""
 
+from dataclasses import replace
 import json
 
 import numpy as np
@@ -45,6 +46,53 @@ def apply_pose_masks(pipe, raw):
         region = RegionMask(mask.shape[1], mask.shape[0], np.packbits(mask.reshape(-1)).tobytes())
         pipe = update_slot(pipe, number, region_mask=region)
     return pipe
+
+
+def resolve_generation_scene(config, seed, width, height, directory):
+    """Freeze the request's scene before Forge encodes prompts and starts sampling."""
+    if not config.pose3d_json:
+        return config, ()
+    source = json.loads(config.pose3d_json)
+    scene = read_scene(source)
+    wildcard = source.get("scene_wildcard")
+    if not wildcard:
+        return config, scene.get("action_tags", ())
+
+    from .shared.pose_library import BUNDLED_SCENES, parse_scene_wildcard, shuffled_scenes
+
+    count, _, _ = parse_scene_wildcard(wildcard)
+    slots = config.features.get("slots", {})
+    active = {
+        i for i, character in enumerate(config.characters, 1)
+        if character.active and slots.get(str(i), {}).get("kind") != "text"
+    }
+    if len(active) != count:
+        raise ValueError(f"The random scene needs exactly {count} active character prompts.")
+    scale = min(1, 2048 / max(width, height))
+    width, height = max(64, round(width * scale)), max(64, round(height * scale))
+    for preset in shuffled_scenes(wildcard, seed, [directory, BUNDLED_SCENES]):
+        candidate = dict(preset["scene"], width=width, height=height)
+        if {person["id"] for person in candidate["people"]} != active:
+            continue
+        candidate, masks = scene_masks(candidate)
+        if all(mask.any() for mask in masks):
+            return replace(config, pose3d_json=json.dumps(candidate)), candidate.get("action_tags", ())
+    raise ValueError(f"No scenes for {wildcard} match the active prompt slots and {width}×{height} canvas.")
+
+
+def append_pose_actions(prompt, tags):
+    if not tags:
+        return prompt
+    from .shared.prompt_syntax import iter_prompt_tags
+
+    present = {
+        " ".join(tag.replace("_", " ").casefold().split())
+        for tag, _ in iter_prompt_tags(prompt, "ComfyUI")
+    }
+    missing = [tag for tag in tags if tag.casefold() not in present]
+    if not missing:
+        return prompt
+    return ", ".join(part for part in (prompt.rstrip(" ,\t\r\n"), *missing) if part)
 
 
 def default_json():

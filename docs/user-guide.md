@@ -37,7 +37,7 @@ Choose **one of Windows BAT, URL, Git or ZIP installation** below. The Forge dir
 ### Recommended on Windows: one BAT for installation and updates
 
 1. **Close Forge Neo and its launcher/terminal completely.** Closing the browser tab alone leaves Forge running.
-2. Download **[Install-RS-MultiCharacter.bat](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a3/Install-RS-MultiCharacter.bat)**. Git and administrator privileges are normally unnecessary.
+2. Download **[Install-RS-MultiCharacter.bat](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a4/Install-RS-MultiCharacter.bat)**. Git and administrator privileges are normally unnecessary.
 3. Double-click the BAT. Paste the Forge path, or press **Enter** to open a folder picker.
 4. Select the **Forge Neo directory containing `launch.py`**. A portable parent directory also works: the installer finds its `webui` child. Do not select a models directory or ComfyUI.
 5. The installer downloads the latest published release (**including alphas**), verifies SHA-256 and installs it. After **Installed** appears, start Forge with your usual launcher and press **Ctrl+Shift+R** in the browser. The BAT does not start Forge automatically.
@@ -189,6 +189,8 @@ In a character form, expand **마스크 · 글자 · 참조 이미지 · 신체 
 4. Use the editor's library/import controls for saved poses and supported JSON, OpenPose/DWPose/Yu Zhu, BVH or ZIP data.
 5. Click the fixed footer **캐릭터 영역에 적용 / Apply to character regions**. Closing the editor alone does not apply the scene.
 
+**Scene presets** includes 800 editable G/S scenes for one to three people. Choose the person count and rating, then load a scene and click **Apply to character regions**. You can set each person to Adult, Teen or Child in the editor. To let Forge choose the pose and camera, click **Use these random scene filters**. Enable prompt slots 1 through the chosen person count. The first Forge seed in a Generate request selects the scene for that request. Generated PNGs save the resolved scene and its action tags. Personal catalogues go in `models/rs_pose3d/scene-presets.json`.
+
 The library is stored under Forge `models/rs_pose3d/`. The editor canvas follows Forge's aspect ratio. **3D 영역 해제 · 위치/박스로 전환** clears the scene and returns to coordinate regions; separately painted masks remain until cleared in their slots.
 
 The default **실루엣 영역만** uses silhouettes as regions. This guides placement, not exact skeletal reproduction. To drive a learned pose adapter, follow the next section. The editor's orbit camera changes projection; the dedicated camera-condition panel is a separate feature.
@@ -210,6 +212,8 @@ Upload an image with **참조 이미지 넣기** in the relevant character form.
 Reference Guidance, adapter strength, reference scale, correction and cache are method-specific settings; leave them initially unchanged. SD IP-Adapter and native FLUX/Krea/MOSS reference paths exist, but trained-checkpoint generation for those paths was not validated in this release.
 
 **Learned pose:** apply a 3D scene, then open **3D 학습된 자세 유도 → 자세 적용** and select **학습된 모델별 자세 어댑터** (`auto`). Set strength and start/end fractions; end must follow start. Supported original adapter families are Anima, Krea 2 and MOSS, with matching weights; the Anima adapter requires the matching 2B architecture.
+
+Under **Anima 3D 포즈 모델**, choose **Outline 7000** for an outlined mannequin or **Shaded 6200** for an unoutlined shaded mannequin. Forge verifies the matching weights in `models/model_patches/` and can download them on first use.
 
 **Use image references or learned pose one at a time.** Learned pose also requires full resolution: progressive start scale must be `1`. A silhouette-only scene is not the same as enabling learned pose.
 

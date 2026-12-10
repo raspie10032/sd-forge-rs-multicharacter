@@ -1,3 +1,4 @@
+from collections import Counter
 import importlib
 import sys
 from types import ModuleType, SimpleNamespace
@@ -57,3 +58,24 @@ def test_persistent_pose_library(monkeypatch, tmp_path):
     assert response.status_code == 200
     assert response.json()["poses"][0]["name"] == "Test"
     assert (tmp_path / "rs_pose3d/user-library.json").exists()
+
+
+def test_scene_catalogue_and_body_profiles(monkeypatch, tmp_path):
+    client, api = editor_client(monkeypatch, tmp_path)
+    response = client.get(api.POSE_API + "/library")
+    assert response.status_code == 200
+    entries = response.json()["scenes"]
+    assert Counter((e["rating"], len(e["scene"]["people"])) for e in entries) == {
+        (rating, people): count for rating in ("G", "S") for people, count in [(1, 150), (2, 150), (3, 100)]
+    }
+    assert len({e["id"] for e in entries}) == 800
+
+    scene = next(e["scene"] for e in entries if len(e["scene"]["people"]) == 1)
+    scene["people"][0]["body_type"] = "child"
+    scene["action_tags"] = ["Looking_at_viewer", "looking at viewer"]
+    rendered = client.post(api.POSE_API + "/preview", json=scene)
+    assert rendered.status_code == 200, rendered.text
+    record = rendered.json()
+    assert record["scene"]["people"][0]["body_type"] == "child"
+    assert record["scene"]["action_tags"] == ["Looking at viewer"]
+    assert sum(record["masks"][0]["data"]) > 0

@@ -75,9 +75,13 @@ def character_masks(characters, centers, width, height, feather):
         if c.region_mask is not None:
             # Binary support at latent resolution, then use the same membership
             # and overlap routing as explicit boxes at each attention scale.
-            support = F.interpolate(c.region_mask.tensor()[None, None], (h, w), mode="area")[0, 0] > .5
+            coverage = F.interpolate(c.region_mask.tensor()[None, None], (h, w), mode="area")[0, 0]
+            support = coverage > .5
             if not support.any():
-                raise ValueError("A character mask is too small at this output size. Enlarge the white region or its margin. / 마스크 영역이 너무 작습니다. 흰 영역이나 여유 폭을 늘려 주세요. / マスク領域か余白を広げてください。")
+                # Thin silhouettes may touch latent cells without covering half of any cell.
+                support = coverage > 0
+                if not support.any():
+                    raise ValueError("A character mask is empty or outside the canvas. Make the character visible or adjust its mask. / 캐릭터 마스크가 비었거나 캔버스 밖에 있습니다. 캐릭터가 보이게 하거나 마스크를 조정해 주세요. / キャラクターのマスクが空かキャンバスの外にあります。キャラクターの位置やマスクを調整してください。")
             masks.append(support.float())
             continue
         if c.bbox is None:

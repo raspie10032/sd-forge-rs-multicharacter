@@ -5,8 +5,11 @@ No downloaded pose assets or external requests belong in this module. Libraries
 live under ComfyUI/models/rs_pose3d (including configured model paths).
 """
 import copy
+from functools import lru_cache
 import json
 from pathlib import Path
+import random
+import re
 import tempfile
 import threading
 from uuid import uuid4
@@ -14,6 +17,9 @@ from uuid import uuid4
 import numpy as np
 
 from . import mhr
+from .pose3d import read_scene
+
+BUNDLED_SCENES = Path(__file__).resolve().parent / 'presets' / 'pose3d'
 
 MAX_CATALOGUE_BYTES = 32_000_000
 _save_lock = threading.Lock()
@@ -212,18 +218,141 @@ def save_poses(raw_poses, directory=None):
     return additions
 
 
+def _read_scene_preset(entry):
+    rating = entry.get('rating')
+    if rating not in ('G', 'S', 'Q', 'E'):
+        raise ValueError('Scene rating must be G, S, Q or E.')
+    scene = read_scene(entry.get('scene'))
+    if scene['version'] != 2 or not 1 <= len(scene['people']) <= 3:
+        raise ValueError('Scene presets require an MHR scene with 1–3 people.')
+    return dict(rating=rating, scene=scene)
+
+
+def scene_catalogue_key(directories=None):
+    if directories is None:
+        directories = [*library_directories(), BUNDLED_SCENES]
+    key = []
+    for directory in map(Path, directories):
+        path = directory / 'scene-presets.json'
+        try:
+            stat = path.stat()
+            stamp = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        except OSError:
+            stamp = None
+        key.append((directory, stamp))
+    return tuple(key)
+
+
+@lru_cache(maxsize=4)
+def _scene_catalogue(key):
+    filename = 'scene-presets.json'
+    entries, warnings, identities = [], [], set()
+    for directory, stamp in key:
+        if stamp is None:
+            continue
+        try:
+            root = directory.resolve()
+            path = (root / filename).resolve()
+            if not path.is_relative_to(root):
+                raise ValueError('Catalogue must stay inside a configured pose directory.')
+            with path.open('rb') as source:
+                content = source.read(MAX_CATALOGUE_BYTES + 1)
+            if len(content) > MAX_CATALOGUE_BYTES:
+                raise ValueError('Catalogue exceeds 32 MB.')
+            data = json.loads(content.decode('utf-8'))
+            if not isinstance(data, dict) or data.get('schema') != 'rs.pose-scene-library.v1' or not isinstance(data.get('scenes'), list):
+                raise ValueError('Unsupported scene library schema.')
+            pending = {}
+            for raw in data['scenes']:
+                identity = raw.get('id') if isinstance(raw, dict) else None
+                if not isinstance(identity, str) or not 1 <= len(identity) <= 160 or identity in pending:
+                    raise ValueError('Invalid/duplicate scene ID.')
+                if identity in identities:
+                    if directory == BUNDLED_SCENES:
+                        continue
+                    raise ValueError('Invalid/duplicate scene ID.')
+                pending[identity] = dict(id=identity, name=str(raw.get('name', identity))[:160], **_read_scene_preset(raw))
+            entries.extend(pending.values())
+            identities.update(pending)
+        except (OSError, RuntimeError, UnicodeError):
+            warnings.append(f'{filename}: Cannot read the scene catalogue.')
+        except (ValueError, TypeError) as error:
+            warnings.append(f'{filename}: {error}')
+    return entries, warnings
+
+
+def _with_body_types(preset, body_types):
+    scene = preset['scene']
+    people = []
+    for person, body_type in zip(scene['people'], body_types, strict=True):
+        if body_type == 'preset' or body_type == person.get('body_type', 'adult'):
+            people.append(person)
+            continue
+        changed = dict(person, position=list(person['position']))
+        if body_type == 'adult':
+            changed.pop('body_type', None)
+        else:
+            changed['body_type'] = body_type
+        # Source-photo clipping planes belong to the original body proportions.
+        if changed.pop('source_frame', None) is None:
+            before = mhr.mannequin(person)[0][:, 1].min()
+            after = mhr.mannequin(changed)[0][:, 1].min()
+            changed['position'][1] = float(np.clip(changed['position'][1] + before - after, -10, 10))
+        people.append(changed)
+    return dict(preset, scene=dict(scene, people=people))
+
+
+def parse_scene_wildcard(wildcard):
+    if not isinstance(wildcard, str):
+        raise ValueError('Scene wildcard must be text.')
+    match = re.fullmatch(r'__pose/([1-3])/(G|S|Q|E|all)(?:/([a-z]+(?:,[a-z]+){0,2}))?__',
+                         wildcard.strip(), re.IGNORECASE)
+    if not match:
+        raise ValueError('Use __pose/2/S__ for a 2-person S scene. Choose 1–3 people and G, S, Q, E or all. / 장면 와일드카드의 인원수와 등급을 확인해 주세요.')
+    count, rating = int(match[1]), match[2].upper()
+    body_types = match[3].lower().split(',') if match[3] else []
+    if body_types and (len(body_types) != count or not set(body_types) <= {'preset', 'adult', *mhr.body_profiles()}):
+        raise ValueError('Choose one valid body type per person. / 인원수에 맞춰 각 인물의 체형을 선택해 주세요.')
+    return count, rating, body_types
+
+
+def shuffled_scenes(wildcard, seed, directories=None):
+    count, rating, body_types = parse_scene_wildcard(wildcard)
+    if type(seed) is not int or not -1 <= seed <= 2**53 - 1:
+        raise ValueError('Pose seed must be -1 or a nonnegative integer up to 2⁵³−1. / 포즈 시드 범위를 확인해 주세요.')
+    scenes, warnings = _scene_catalogue(scene_catalogue_key(directories))
+    choices = [preset for preset in scenes if len(preset['scene']['people']) == count
+               and (rating == 'ALL' or preset['rating'] == rating)]
+    if not choices:
+        detail = f" ({' / '.join(warnings)})" if warnings else ''
+        raise ValueError(f'No local scenes for {wildcard}. / 조건에 맞는 장면 프리셋이 없습니다.{detail}')
+    rng = random.SystemRandom() if seed == -1 else random.Random(seed)
+    rng.shuffle(choices)
+    if body_types and any(body_type != 'preset' for body_type in body_types):
+        # Only retarget the candidates the caller tries to render.
+        return (_with_body_types(preset, body_types) for preset in choices)
+    return choices
+
+
 def read_library(directories=None):
     """Read local catalogues; never resolve a caller-provided filesystem path."""
     entries, warnings, used = [], [], set()
-    for directory in library_directories() if directories is None else directories:
+    pose_dirs = library_directories() if directories is None else list(directories)
+    for directory in pose_dirs:
         for filename in ('library.json', 'user-library.json'):
-            path = Path(directory) / filename
-            if not path.is_file():
-                continue
             try:
+                root = Path(directory).resolve()
+                path = (root / filename).resolve()
+                if not path.is_relative_to(root):
+                    raise ValueError('Catalogue must stay inside a configured pose directory.')
+                if not path.is_file():
+                    continue
                 poses = _catalogue(path, used)
                 entries.extend(poses)
                 used.update(p['id'] for p in poses)
-            except (OSError, ValueError, TypeError, AttributeError) as e:
-                warnings.append(f'{path.name}: {e}')
-    return dict(poses=entries, warnings=warnings)
+            except (OSError, RuntimeError, UnicodeError):
+                warnings.append(f'{filename}: Cannot read the pose catalogue.')
+            except (ValueError, TypeError, AttributeError) as error:
+                warnings.append(f'{filename}: {error}')
+    scenes, scene_warnings = _scene_catalogue(scene_catalogue_key([*pose_dirs, BUNDLED_SCENES]))
+    return dict(poses=entries, scenes=scenes, warnings=warnings + scene_warnings)

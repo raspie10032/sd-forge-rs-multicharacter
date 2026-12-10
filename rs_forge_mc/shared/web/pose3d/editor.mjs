@@ -5,6 +5,7 @@ import {TransformControls} from 'three/examples/jsm/controls/TransformControls.j
 import {JOINTS,defaultScene,mannequin as legacyMannequin,skeleton as legacySkeleton,rotation,mv,sub,mm} from './model.mjs';
 import {initRig,rigControls,defaultRigScene,defaultPerson,preset,rigMannequin,rigSkeleton} from './mhr.mjs';
 import {applyImagePose} from './image_scene.mjs';
+import {addSceneBodyPicker, formatSceneWildcard, parseSceneWildcard} from './scene_wildcard.mjs';
 async function startEditor(){
 try {
     const response=await fetch(new URL('./mhr-body.json.gz',import.meta.url));
@@ -47,6 +48,32 @@ Object.assign(messages.ja,{gizmoSize:'回転リングの大きさ',poseName:'ポ
 Object.assign(messages.zh,{gizmoSize:'旋转环大小',poseName:'姿势名称',savePose:'将选中姿势保存到姿势库',poseSaveHelp:'保存选中人物的关节和手指旋转。相机和所有人物请使用下方的保存场景。',poseNameRequired:'请输入姿势名称。',poseSaving:'正在保存姿势。',poseSaved:'已保存到本地姿势库。',libraryGuide:'预设来源 / 安装说明'});
 Object.assign(messages['zh-TW'],{gizmoSize:'旋轉環大小',poseName:'姿勢名稱',savePose:'將所選姿勢儲存到姿勢庫',poseSaveHelp:'儲存所選人物的關節和手指旋轉。相機與所有人物請使用下方的儲存場景。',poseNameRequired:'請輸入姿勢名稱。',poseSaving:'正在儲存姿勢。',poseSaved:'已儲存到本機姿勢庫。',libraryGuide:'預設來源 / 安裝說明'});
 Object.assign(messages.ko,{exportPose:'선택 포즈 JSON 내보내기',importTitle:'외부 포즈 가져오기',importHelp:'JSON/BVH 여러 개 또는 ZIP을 선택하세요. RS, OpenPose/DWPose, Yu Zhu Open Pose Editor, 표준 이름의 BVH 뼈대를 지원합니다. 2D 좌표의 깊이는 복원되지 않으며 가져온 자세는 조정이 필요할 수 있습니다.',importFrame:'BVH 프레임 (0부터 시작)',importFiles:'포즈 파일 / ZIP 선택',importApply:'선택 포즈 미리 적용',importSave:'선택 포즈 저장',importSaveAll:'전체 라이브러리에 저장',importRunning:'포즈를 읽는 중',importReady:'개 포즈를 읽었습니다. 목록에서 확인한 뒤 저장하세요.',importSaved:'개 포즈를 개인 라이브러리에 저장했습니다.',importFailed:'가져오지 못한 파일',importEmpty:'가져올 수 있는 포즈가 없습니다.'});
+const controlLabels = {
+    scenePresets: ['장면 프리셋', 'シーンプリセット', '场景预设', '場景預設'],
+    scenePeople: ['인원수', '人数', '人数', '人數'],
+    sceneRating: ['등급', 'レーティング', '分级', '分級'],
+    sceneRatingQ: ['Q (사용자 추가)', 'Q（ユーザー追加）', 'Q（自定义）', 'Q（自行新增）'],
+    sceneRatingE: ['E (사용자 추가)', 'E（ユーザー追加）', 'E（自定义）', 'E（自行新增）'],
+    allRatings: ['전체', 'すべて', '全部', '全部'],
+    loadPreset: ['프리셋 불러오기', 'プリセットを読み込む', '加载预设', '載入預設'],
+    useSceneWildcard: ['이 조건으로 랜덤 장면 사용', 'この条件でランダムシーンを使う', '按此条件使用随机场景', '依此條件使用隨機場景'],
+    wildcardEnabled: ['랜덤 장면 사용 중', 'ランダムシーンが有効', '已启用随机场景', '已啟用隨機場景'],
+    actionTags: ['전역 프롬프트에 더할 동작 태그', '共通プロンプトに追加する動作タグ', '添加到全局提示词的动作标签', '加入全域提示詞的動作標籤'],
+    actionTagsHint: ['쉼표로 구분 · 비워 두면 추가하지 않음', 'カンマ区切り・空欄なら追加なし', '用逗号分隔，留空则不添加', '用逗號分隔，留空則不加入'],
+};
+for (const [key, labels] of Object.entries(controlLabels)) {
+    ['ko', 'ja', 'zh', 'zh-TW'].forEach((lang, index) => { messages[lang][key] = labels[index]; });
+}
+Object.assign(messages.ko,{bodyType:'체형',bodyAdult:'성인',bodyTeen:'청소년',bodyChild:'어린이',bodyCropCleared:'체형을 바꿔 원본 이미지 자르기 범위를 해제했습니다.'});
+Object.assign(messages.ja,{bodyType:'体型',bodyAdult:'成人',bodyTeen:'十代',bodyChild:'子ども',bodyCropCleared:'体型を変更し、元画像の切り抜き範囲を解除しました。'});
+Object.assign(messages.zh,{bodyType:'体型',bodyAdult:'成人',bodyTeen:'青少年',bodyChild:'儿童',bodyCropCleared:'体型已更改，原图裁剪范围已移除。'});
+Object.assign(messages['zh-TW'],{bodyType:'體型',bodyAdult:'成人',bodyTeen:'青少年',bodyChild:'兒童',bodyCropCleared:'體型已變更，已移除原圖裁切範圍。'});
+Object.assign(messages.ko,{imageRunning:'이미지 → 3D: ComfyUI 대기열에서 처리합니다.',imageDone:'3D 추정 완료. 노드에도 자동 적용했습니다. 관절을 바로 조절하세요.',imageStale:'추정 중 장면이 바뀌었습니다. 이미지를 다시 넣어 주세요.',imageDrop:'이미지 선택 또는 여기에 드롭',imageDropHelp:'한 명이 나온 이미지 → 자동 추정 → 바로 3D. 그룹 장면에서는 선택한 인물만 바꿉니다.'});
+Object.assign(messages.ja,{imageRunning:'画像 → 3D：ComfyUIのキューで処理します。',imageDone:'3D推定完了。ノードにも適用しました。関節を調整できます。',imageStale:'推定中にシーンが変更されました。もう一度画像を入れてください。',imageDrop:'画像を選択、またはここにドロップ',imageDropHelp:'1人の画像 → 自動推定 → 3D。グループでは選択人物だけを変更します。'});
+Object.assign(messages.zh,{imageRunning:'图像 → 3D：正在ComfyUI队列中处理。',imageDone:'3D估计完成，已自动应用到节点。可直接调整关节。',imageStale:'估计期间场景已更改，请重新导入。',imageDrop:'选择图像或拖放到此处',imageDropHelp:'单人图像 → 自动估计 → 3D。多人场景仅替换所选人物。'});
+Object.assign(messages['zh-TW'],{imageRunning:'影像 → 3D：正在ComfyUI佇列中處理。',imageDone:'3D估計完成，已自動套用到節點。可直接調整關節。',imageStale:'估計期間場景已變更，請重新匯入。',imageDrop:'選擇影像或拖曳到此處',imageDropHelp:'單人影像 → 自動估計 → 3D。多人場景僅替換所選人物。'});
+
+let scenePresets=[],filteredScenes=[],sceneBodyPicker,sceneWildcard='',outputCanvas=null;
 let library=[],lastPose=new Map(),imageRequest=null,savingPose=false,gizmoScale=1,imported=[],importBusy=false;
 const isFinger=name=>/^(left|right)_(thumb|index|middle|ring|pinky)\d+$/.test(name);
 
@@ -113,16 +140,42 @@ async function saveImported(all){
         await loadLibrary(data.poses[0].id);status(`${data.poses.length} ${text('importSaved','poses saved to your personal library.')}`);
     }catch(error){status(error.message);}finally{importBusy=false;importControls();}
 }
+function filterScenePresets(){
+    const count=Number($('scene-people').value),rating=$('scene-rating').value;
+    sceneBodyPicker?.show(count);
+    filteredScenes=scenePresets.filter(p=>p.scene.people.length===count&&(rating==='all'||p.rating===rating));
+    $('scene-presets').hidden=!scenePresets.length;
+    $('scene-preset').replaceChildren(...filteredScenes.map((p,i)=>new Option(`[${p.rating}] ${p.name}`,String(i))));
+    for(const id of ['scene-preset-apply','scene-wildcard'])$(id).disabled=!filteredScenes.length;
+}
+function useScenePreset(index){
+    const entry=filteredScenes[index];if(!entry)return;
+    mutate(()=>{
+        state=fitOutputCanvas(structuredClone(entry.scene));selected=state.people[0].id;
+        lastPose.clear();setCamera();
+    });
+    $('scene-preset').value=String(index);
+    status(`[${entry.rating}] ${entry.name}`);
+}
+function fitOutputCanvas(next){
+    return outputCanvas ? Object.assign(next, outputCanvas) : next;
+}
+function showSceneMode(){
+    const label=$('scene-mode');
+    label.hidden=!sceneWildcard;
+    label.textContent=sceneWildcard ? text('wildcardEnabled','Random scenes enabled') : '';
+}
 async function loadLibrary(preferredId){
     const previousId=typeof preferredId==='string'?preferredId:library[Number($('library-pose').value)]?.id;
     try{
         const response=await fetch(new URL('../../../rs_mc/pose3d/library',location.href).pathname);
         const data=await response.json();if(!response.ok)throw Error(data.error??'Cannot read local pose library.');
+        scenePresets=data.scenes??[];
         library=data.poses;lastPose.clear();$('library-pose').replaceChildren(...library.map((p,i)=>new Option(p.name,String(i))));
         const index=library.findIndex(p=>p.id===previousId);if(index>=0)$('library-pose').value=String(index);
         $('library-status').textContent=(library.length?`${library.length} ${text('library','local poses')}`:text('emptyLibrary','No local poses. Add library.json under ComfyUI/models/rs_pose3d.'))+(data.warnings?.length?'\n'+data.warnings.join('\n'):'');
-    }catch(error){library=[];$('library-status').textContent=error.message;}
-    libraryControls();
+    }catch(error){library=[];scenePresets=[];$('library-status').textContent=error.message;}
+    filterScenePresets();libraryControls();
 }
 const scene=new T.Scene();scene.background=new T.Color(0x111923);
 const camera=new T.PerspectiveCamera(38,1,.05,100);
@@ -197,6 +250,9 @@ function controls(){
     $('outline').checked=state.outline??false;$('outline').disabled=state.version!==2;
     $('person').replaceChildren(...state.people.map(p=>new Option(String(p.id),String(p.id))));$('person').value=String(selected);
     $('number').value=selected;$('joint').value=joint;
+    $('action-tags').value=state.action_tags?.join(', ')??'';
+    $('body-type').disabled=state.version!==2;
+    $('body-type').value=p.body_type??'adult';
     for(const k of ['scale','bulk']){$(k).value=p[k];$(k+'-value').textContent=p[k].toFixed(2);}
     const angles=p.joints[joint]??[0,0,0];for(let i=0;i<3;i++){$('angle'+i).value=angles[i];$('angle-value'+i).textContent=Math.round(angles[i]);}
     $('width').value=state.width;$('height').value=state.height;$('fov').value=state.camera.fov;$('fov-value').textContent=Math.round(state.camera.fov);
@@ -256,6 +312,16 @@ function addPerson(copy){
 $('add').onclick=()=>addPerson(false);$('copy').onclick=()=>addPerson(true);
 $('remove').onclick=()=>{if(state.people.length>1)mutate(()=>{state.people=state.people.filter(p=>p.id!==selected);selected=state.people[0].id;});};
 for(const [id,value] of [['rotate','rotate'],['move','translate']])$(id).onclick=()=>{mode=value;refresh();};
+$('body-type').onchange=()=>{
+    const p=person(),type=$('body-type').value,cropped=!!p.source_frame;
+    mutate(()=>{
+        const bottom=cropped?null:Math.min(...rigMannequin(p).vertices.map(v=>v[1]));
+        if(type==='adult')delete p.body_type;else p.body_type=type;
+        delete p.source_frame;
+        if(bottom!==null)p.position[1]+=bottom-Math.min(...rigMannequin(p).vertices.map(v=>v[1]));
+    });
+    if(cropped)status(text('bodyCropCleared','Changed body type and removed the source image crop.'));
+};
 for(const key of ['scale','bulk']){$(key).oninput=()=>{person()[key]=Number($(key).value);refresh();};$(key).onchange=saveHistory;}
 $('pose').onclick=()=>mutate(()=>{
     const presets={standing:{},wave:{left_shoulder:[0,0,-145],left_elbow:[-25,0,0]},
@@ -276,6 +342,20 @@ $('outline').onchange=()=>mutate(()=>{state.outline=$('outline').checked;});
 $('mask-mode').onchange=()=>mutate(()=>{state.mask_mode=$('mask-mode').value;});
 $('undo').onclick=()=>undo();$('redo').onclick=()=>undo(true);
 $('library-refresh').onclick=loadLibrary;
+$('scene-people').onchange=$('scene-rating').onchange=filterScenePresets;
+$('scene-preset-apply').onclick=()=>useScenePreset(Number($('scene-preset').value));
+$('scene-wildcard').onclick=()=>{
+    const count=$('scene-people').value;
+    const wildcard=formatSceneWildcard(count,$('scene-rating').value,sceneBodyPicker.read(count));
+    sceneWildcard=wildcard;showSceneMode();
+    tell('rs-pose3d-wildcard',{wildcard,scene:state});
+    status(text('wildcardEnabled','Random scenes enabled'));
+};
+$('action-tags').onchange=()=>{
+    const tags=$('action-tags').value.split(',').map(tag=>tag.trim()).filter(Boolean);
+    if(tags.length)state.action_tags=tags;else delete state.action_tags;
+    saveHistory();
+};
 $('pose-import').onclick=()=>$('pose-import-files').click();
 $('pose-import-files').onchange=()=>{const files=Array.from($('pose-import-files').files);$('pose-import-files').value='';importFiles(files);};
 $('import-apply').onclick=()=>{if(state.version===2&&imported.length&&!importBusy)mutate(()=>applyPose(person(),imported[Number($('import-pose').value)]));};
@@ -345,13 +425,22 @@ $('file').onchange=async()=>{
 };
 $('apply').onclick=async()=>{
     $('apply').disabled=true;
-    try{readCamera();const data=await validate(state);tell('rs-pose3d-apply',{scene:state,preview:data});status(text('applied','Scene applied to node.'));}
+    try{readCamera();const data=await validate(state);tell('rs-pose3d-apply',{scene:data.scene,preview:data});sceneWildcard='';showSceneMode();status(text('applied','Scene applied to node.'));}
     catch(e){status(e.message);}finally{$('apply').disabled=false;}
 };
 window.addEventListener('message',async event=>{
     if(event.source!==parent||event.origin!==location.origin||event.data?.token!==token)return;
     if(event.data.type==='rs-pose3d-init'&&!initialized){
         initialized=true;history=[];future=[];state=structuredClone(event.data.scene);selected=state.people[0].id;locale=/^zh[-_](TW|HK|Hant)/i.test(event.data.locale??'')?'zh-TW':(event.data.locale??'en').split(/[-_]/)[0];
+        outputCanvas=event.data.host==='forge'?{width:state.width,height:state.height}:null;
+        const wildcard=parseSceneWildcard(event.data.wildcard);
+        sceneWildcard=wildcard?event.data.wildcard:'';
+        if(state.people.length<=3)$('scene-people').value=String(state.people.length);
+        if(wildcard){$('scene-people').value=wildcard.count;$('scene-rating').value=wildcard.rating;}
+        $('scene-body-types').replaceChildren();
+        sceneBodyPicker=addSceneBodyPicker($('scene-body-types'),locale);
+        sceneBodyPicker.write(wildcard?.bodies??[]);
+        filterScenePresets();showSceneMode();
         document.documentElement.lang=locale;
         for(const el of document.querySelectorAll('[data-i18n]'))el.textContent=text(el.dataset.i18n,el.textContent);
         for(const [value,key] of [['full','full'],['visible','visible']])$('mask-mode').querySelector(`[value="${value}"]`).textContent=text(key,$('mask-mode').querySelector(`[value="${value}"]`).textContent);
@@ -362,10 +451,11 @@ window.addEventListener('message',async event=>{
         const pending=imageRequest;imageRequest=null;
         if(JSON.stringify(state)!==pending.before){controls();status(text('imageStale','Scene changed while estimating. Import again.'));return;}
         try{
-            const next=applyImagePose(state,pending.person,event.data),data=await validate(next);
+            const next=applyImagePose(state,pending.person,event.data);
+            const data=await validate(next);
             if(JSON.stringify(state)!==pending.before){controls();status(text('imageStale','Scene changed while estimating. Import again.'));return;}
             mutate(()=>{state=next;setCamera();});
-            tell('rs-pose3d-apply',{scene:state,preview:data});
+            tell('rs-pose3d-apply',{scene:data.scene,preview:data});sceneWildcard='';showSceneMode();
             status(text('imageDone','3D ready and applied to node. Adjust joints to refine.'));
         }catch(error){controls();status(error.message);}
     }else if(event.data.requestId===imageRequest?.id&&event.data.type==='rs-pose3d-image-error'){imageRequest=null;controls();status(event.data.error);}

@@ -2,3 +2,4 @@
 #mask-preview{max-width:100%;max-height:220px;margin:8px auto;border:1px solid #445266}
 #image-drop{border:1px dashed #70879e;border-radius:5px;padding:8px;margin:10px 0}#image-pose{width:100%}#image-drop p{margin:6px 0}
 a{color:#9ddcff}#pose-name{flex:1;min-width:0;width:100%}#pose-save{width:100%}#library-status,#import-status{white-space:pre-wrap;overflow-wrap:anywhere}#pose-export,#pose-import{width:100%;margin-top:5px}
+#scene-body-types label[hidden]{display:none}

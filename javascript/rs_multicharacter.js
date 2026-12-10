@@ -148,27 +148,30 @@
     async function openEditor(id) {
         const current = sceneField(id)?.value;
         const scene = current ? JSON.parse(current) : await (await fetch('/rs_mc_forge/default-scene')).json();
+        const {scene_wildcard: wildcard, ...editorScene} = scene;
         const prefix = id === 't2i' ? 'txt2img' : 'img2img';
         const width = Number(document.querySelector(`#${prefix}_width input[type="number"]`)?.value) || 1024;
         const height = Number(document.querySelector(`#${prefix}_height input[type="number"]`)?.value) || 1024;
         const scale = Math.min(1, 2048 / Math.max(width, height));
-        scene.width = Math.max(64, Math.round(width * scale));
-        scene.height = Math.max(64, Math.round(height * scale));
+        editorScene.width = Math.max(64, Math.round(width * scale));
+        editorScene.height = Math.max(64, Math.round(height * scale));
         const token = crypto.randomUUID();
         const modal = document.createElement('dialog');
         modal.className = 'rs-mc-pose-dialog';
         const close = document.createElement('button'); close.textContent = '닫기 / Close'; close.type = 'button';
         const frame = document.createElement('iframe');
         // The original editor reads its message token from location.hash.
-        frame.title = 'RS 3D Pose'; frame.src = `/rs_mc_forge/assets/web/pose3d/index.html?v=0.1.0a3#${token}`;
+        frame.title = 'RS 3D Pose'; frame.src = `/rs_mc_forge/assets/web/pose3d/index.html#${token}`;
         modal.append(close, frame); document.body.append(modal);
         async function receive(event) {
             if (event.source !== frame.contentWindow || event.origin !== location.origin || event.data?.token !== token) return;
             if (event.data.type === 'rs-pose3d-ready') {
-                frame.contentWindow.postMessage({type:'rs-pose3d-init',token,scene,locale:navigator.language,
+                frame.contentWindow.postMessage({type:'rs-pose3d-init',token,scene:editorScene,wildcard,locale:navigator.language,
                     host:'forge',outputSize:[width,height]}, location.origin);
             } else if (event.data.type === 'rs-pose3d-apply') {
                 writeScene(id, event.data.scene);
+            } else if (event.data.type === 'rs-pose3d-wildcard') {
+                writeScene(id, {...event.data.scene, scene_wildcard: event.data.wildcard});
             } else if (event.data.type === 'rs-pose3d-image-request') {
                 const requestId=event.data.requestId;
                 try {

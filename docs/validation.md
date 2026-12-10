@@ -1,3 +1,11 @@
+# Validation for 0.2.0a4
+
+- Headless Chromium on Linux exercised the Forge 3D editor, scene and body filters, reopening saved random filters, and applying a fixed scene with a changed body profile.
+- Forge Neo checkout `4f4284b` on Linux generated 512×384 images with Anima Base 1.0 and two character LoRAs on an RTX 4070 Ti SUPER. Repeating the random scene run at seed 148 reproduced identical RGB pixels. Outline 7000 and Shaded 6200 each produced a nonuniform image, and both differed from the silhouette-only run and from each other. A separate run checked Normal LoRA mode. A fixed-scene run checked that its action tag reached the prompt.
+- These generation checks cover Anima 2B on Linux. Windows installer checks cover packaging and installation.
+
+---
+
 # Validation for 0.2.0a2: Windows installer and guides
 
 Recorded 2026-11-07. This release adds a standalone Windows BAT installer and the Korean, English, Japanese and Simplified Chinese setup/user guides. The generation runtime is unchanged from 0.2.0a1.
