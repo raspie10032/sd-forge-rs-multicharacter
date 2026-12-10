@@ -37,7 +37,7 @@ Forge Neo がない場合は、先に [Forge Neo 公式のインストール手�
 ### Windows 推奨：BAT 1個でインストール・更新
 
 1. **Forge Neo と起動用ターミナルを完全に終了**します。ブラウザーのタブを閉じるだけでは Forge は動いたままです。
-2. **[Install-RS-MultiCharacter.bat をダウンロード](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a2/Install-RS-MultiCharacter.bat)**します。通常、Git や管理者権限は不要です。
+2. **[Install-RS-MultiCharacter.bat をダウンロード](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a3/Install-RS-MultiCharacter.bat)**します。通常、Git や管理者権限は不要です。
 3. BAT をダブルクリックし、Forge のパスを貼り付けるか、**Enter** でフォルダー選択画面を開きます。
 4. **`launch.py` がある Forge Neo フォルダー**を選びます。ポータブル版の親フォルダーを選ぶと、内部の `webui` を探します。モデルフォルダーや ComfyUI は選ばないでください。
 5. 最新の公開リリース（**アルファ版を含む**）を取得し、SHA-256 を確認して導入します。**Installed** が表示されたら、普段のランチャーで Forge を起動し、ブラウザーで **Ctrl+Shift+R** を押します。BAT は Forge を自動起動しません。

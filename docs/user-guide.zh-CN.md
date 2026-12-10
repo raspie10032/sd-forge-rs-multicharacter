@@ -37,7 +37,7 @@
 ### Windows 推荐：一个 BAT 完成安装与更新
 
 1. **完全退出 Forge Neo 及其启动终端。** 只关闭浏览器标签页并不会停止 Forge。
-2. 下载 **[Install-RS-MultiCharacter.bat](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a2/Install-RS-MultiCharacter.bat)**。通常不需要 Git 或管理员权限。
+2. 下载 **[Install-RS-MultiCharacter.bat](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a3/Install-RS-MultiCharacter.bat)**。通常不需要 Git 或管理员权限。
 3. 双击 BAT，粘贴 Forge 路径，或按 **Enter** 打开文件夹选择器。
 4. 选择**包含 `launch.py` 的 Forge Neo 目录**。选择便携版的外层目录时，安装器也会查找其中的 `webui`。不要选择模型目录或 ComfyUI。
 5. 安装器下载最新公开版本（**包括 Alpha**），验证 SHA-256 后安装。显示 **Installed** 后，用平时的启动器开启 Forge，再在浏览器按 **Ctrl+Shift+R**。BAT 不会自动启动 Forge。

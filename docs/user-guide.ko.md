@@ -37,7 +37,7 @@ Forge Neo가 없다면 먼저 [Forge Neo 공식 설치 안내](https://github.co
 ### Windows 권장: BAT 하나로 설치·업데이트
 
 1. **Forge Neo와 실행 터미널을 완전히 종료**합니다. 브라우저 탭만 닫으면 Forge는 계속 실행 중입니다.
-2. **[Install-RS-MultiCharacter.bat 다운로드](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a2/Install-RS-MultiCharacter.bat)**를 저장합니다. Git 설치나 관리자 권한은 일반적으로 필요하지 않습니다.
+2. **[Install-RS-MultiCharacter.bat 다운로드](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a3/Install-RS-MultiCharacter.bat)**를 저장합니다. Git 설치나 관리자 권한은 일반적으로 필요하지 않습니다.
 3. BAT를 더블클릭합니다. Forge 경로를 붙여넣거나 **Enter**를 눌러 폴더 선택창을 엽니다.
 4. **`launch.py`가 있는 Forge Neo 폴더**를 지정합니다. 포터블은 바깥 폴더를 선택해도 안쪽 `webui`를 찾습니다. 모델 폴더나 ComfyUI 폴더를 선택하지 마세요.
 5. 최신 공개 릴리스(**알파 포함**) 다운로드·SHA-256 확인·설치가 끝나면 **Installed**가 표시됩니다. 평소 쓰는 실행기로 Forge를 켜고 브라우저에서 **Ctrl+Shift+R**을 누릅니다. BAT가 Forge를 자동 실행하지는 않습니다.

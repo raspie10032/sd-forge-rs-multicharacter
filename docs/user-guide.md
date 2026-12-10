@@ -37,7 +37,7 @@ Choose **one of Windows BAT, URL, Git or ZIP installation** below. The Forge dir
 ### Recommended on Windows: one BAT for installation and updates
 
 1. **Close Forge Neo and its launcher/terminal completely.** Closing the browser tab alone leaves Forge running.
-2. Download **[Install-RS-MultiCharacter.bat](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a2/Install-RS-MultiCharacter.bat)**. Git and administrator privileges are normally unnecessary.
+2. Download **[Install-RS-MultiCharacter.bat](https://github.com/raspie10032/sd-forge-rs-multicharacter/releases/download/v0.2.0a3/Install-RS-MultiCharacter.bat)**. Git and administrator privileges are normally unnecessary.
 3. Double-click the BAT. Paste the Forge path, or press **Enter** to open a folder picker.
 4. Select the **Forge Neo directory containing `launch.py`**. A portable parent directory also works: the installer finds its `webui` child. Do not select a models directory or ComfyUI.
 5. The installer downloads the latest published release (**including alphas**), verifies SHA-256 and installs it. After **Installed** appears, start Forge with your usual launcher and press **Ctrl+Shift+R** in the browser. The BAT does not start Forge automatically.

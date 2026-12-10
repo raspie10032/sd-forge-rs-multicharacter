@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0a3 — 2026-12-10
+
+- Fix Anima character LoRA registration on Forge Neo releases whose diffusion model has no `dtype` attribute. Compute the LoRA deltas using the layer output dtype.
+- Accept both older and newer Forge Neo `process_anima()` signatures for character LoRA loading.
+- Publish the fixed extension ZIP and SHA-256 checksums for Windows BAT installations and updates.
+
 ## 0.2.0a2 — 2026-11-07
 
 - Add a standalone Windows BAT installer: choose the Forge Neo directory; Git is not required. Fetch the latest published release, including prereleases, and verify SHA-256 before replacing files.
